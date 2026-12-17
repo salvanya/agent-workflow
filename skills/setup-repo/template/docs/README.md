@@ -7,13 +7,21 @@ Lista dónde está cada cosa; no la resume. Se actualiza en el mismo trabajo al 
 | Archivo | Qué tiene |
 |---|---|
 | `especificacion.md` | Fuente de verdad: qué construir y en qué orden |
-| `estado.md` | Dónde quedó cada paso, experimentos y atajos (`A-xx`) |
+| `estado.md` | Dónde quedó cada paso, experimentos, lo descartado y atajos (`A-xx`) |
 | `decisiones.md` | Decisiones técnicas (`DEC-xx`) |
+| `superpowers/specs/`, `superpowers/plans/` | Diseños y planes que escribe superpowers; se crean al usarlo. El diseño aprobado actualiza la especificación; si se contradicen, manda la especificación |
 
 ## Secciones de la especificación
 
 | Sección | Qué tiene |
 |---|---|
+| Objetivo | Qué problema resuelve el proyecto y para quién |
+| Reglas que no se negocian | Lo que ningún cambio puede romper sin preguntar |
+| Alcance | Qué queda afuera |
+| Glosario | Términos del dominio |
+| Pasos | Qué se construye, en orden, con sus criterios de aceptación (`CA-xx`) |
+| Supuestos | Lo que se dio por cierto sin confirmar |
+| Historial | Versiones de la especificación |
 
 ## Carpetas del código
 
@@ -25,4 +33,5 @@ Lista dónde está cada cosa; no la resume. Se actualiza en el mismo trabajo al 
 | Código | Dónde |
 |---|---|
 | `A-xx` | `estado.md`, Atajos provisorios |
+| `CA-xx` | `especificacion.md`, Pasos |
 | `DEC-xx` | `decisiones.md` |

@@ -12,9 +12,11 @@
 
 **Cada cosa tiene un solo lugar.** Los demás apuntan a él con su código en lugar de copiarla.
 
+**Glosario y criterios.** Los nombres de módulos, puertos y tests salen del glosario de la especificación; un término nuevo del dominio se agrega ahí antes de usarlo. Cada test nombra el criterio de aceptación (`CA-xx`) que prueba.
+
 **Mantenimiento del índice.** Al agregar, renombrar o borrar un archivo de `docs/`, una sección de la especificación o una carpeta del código, actualizá `docs/README.md` en el mismo trabajo. El índice lista dónde está cada cosa, no la resume. <Si existe: el test `<ruta del test>` falla si falta algo.>
 
-**Mantenimiento del estado.** Al empezar un trabajo, leé `docs/estado.md` para saber dónde quedó. Al mergear una rama a `main`, actualizalo en el mismo merge: estado del paso, rama o commit, quién lo hizo, lo que quedó pendiente, resultados de experimentos medidos y atajos provisorios (cada uno con su código `A-xx`). Una decisión técnica que surja del trabajo va como fila en `docs/decisiones.md`, con su código `DEC-xx` y quién la registró, no en el estado. Los códigos no se reutilizan ni se renumeran. El estado del proyecto no va en la memoria personal de Claude: el resto del equipo no la ve.
+**Mantenimiento del estado.** Al empezar un trabajo, leé `docs/estado.md` para saber dónde quedó. Al mergear una rama a `main`, actualizalo en el mismo merge: estado del paso, rama o commit, quién lo hizo, lo que quedó pendiente, resultados de experimentos medidos, lo descartado y atajos provisorios (cada uno con su código `A-xx`). Lo que se borra a propósito o se prueba y no funciona va a "Descartado": antes de proponer algo, mirá si ya está ahí. Una decisión técnica que surja del trabajo va a `docs/decisiones.md` como fila `DEC-xx` si cumple la vara de ese archivo (difícil de revertir, sorprendente sin contexto, con alternativas reales); si no, se explica en el cuerpo del commit. Los códigos no se reutilizan ni se renumeran. El estado del proyecto no va en la memoria personal de Claude: el resto del equipo no la ve.
 
 **Quién.** El nombre sale del autor de los commits de la rama (`git log --format=%an`; antes del primer commit, `git config user.name`). No se pregunta ni se supone.
 
@@ -52,9 +54,17 @@ Si una sesión de consulta pasa a ser de trabajo, el punto 3 se aplica en ese mo
 - Antes de borrar un worktree, se revisa si tiene cambios sin commitear. Si los tiene, se pregunta qué hacer con ellos: nunca se descartan sin preguntar.
 - Tampoco se saltean los hooks de git del proyecto: `--no-verify` y cambiar `core.hooksPath` los bloquea `.claude/hooks/guard-git.sh`. Si un hook de git falla, se arregla la causa.
 
+## Superpowers
+
+- Diseños y planes: donde los pone superpowers (`docs/superpowers/specs/` y `docs/superpowers/plans/`). El diseño aprobado actualiza la especificación en el mismo trabajo; si se contradicen, manda la especificación.
+- Worktrees: cuándo se usan lo define "Inicio de sesión"; van en `.worktrees/`, que está en `.gitignore`.
+- Las decisiones que reportan sus subagentes van a `docs/decisiones.md` si cumplen la vara, y lo que dejan pendiente va a `docs/estado.md` como atajo `A-xx`. Al terminar una rama se sigue "Git": merge local a `main`, sin pull request.
+
 ## Verificación
 
 Antes de dar un trabajo por terminado: tests, lint y chequeo de tipos en verde, corridos en esta sesión y con la salida a la vista. Si algo falla o se saltó, se dice.
+
+El día que un cambio en un módulo rompa otro, se crea `docs/regresiones.md` (con su fila en `docs/README.md`): por módulo, qué módulos lo usan y el comando que prueba que siguen andando. Desde entonces, al cambiar un módulo se corren también los comandos de los que lo usan.
 
 ## Herramientas y comandos
 

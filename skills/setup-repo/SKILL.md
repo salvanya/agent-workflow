@@ -17,7 +17,7 @@ La plantilla en `${CLAUDE_SKILL_DIR}/template/` define cómo trabaja el equipo: 
 | `.claude/settings.json` | `.claude/settings.json` |
 | `.claude/hooks/session-start.sh`, `guard-git.sh` | `.claude/hooks/` |
 | `.gitattributes`, `.gitignore` | raíz |
-| `docs/README.md`, `estado.md`, `decisiones.md` | `docs/` |
+| `docs/README.md`, `especificacion.md`, `estado.md`, `decisiones.md` | `docs/` |
 
 La plantilla de `CLAUDE.md` se guarda con otro nombre para que Claude Code no la cargue como instrucciones mientras se edita el plugin.
 
@@ -33,7 +33,7 @@ La plantilla de `CLAUDE.md` se guarda con otro nombre para que Claude Code no la
    - No existe: se copia con `cp`, para que los `.sh` conserven los finales LF.
    - `.gitignore` o `.gitattributes`: agregar solo las líneas que falten.
    - `.claude/settings.json`: combinar el JSON. Conservar todas las claves que ya tenía. Unir las listas de `permissions.deny`. Sumar los hooks de `SessionStart` y `PreToolUse`, salvo los que ya estén con el mismo `command`. Agregar los `enabledPlugins` que falten.
-   - `CLAUDE.md` u otro archivo de `docs/`: mostrar al usuario qué secciones de la plantilla faltan y preguntar cómo integrarlas. Nunca sobrescribir.
+   - `CLAUDE.md` u otro archivo de `docs/`: mostrar al usuario qué secciones de la plantilla faltan y preguntar cómo integrarlas. Nunca sobrescribir. `docs/especificacion.md` se trata en el paso 5.
 3. **Completar lo que está entre `< >` en `CLAUDE.md`.** Cada dato sale de un lugar:
 
    | Dato | De dónde sale y cómo se escribe |
@@ -52,7 +52,10 @@ La plantilla de `CLAUDE.md` se guarda con otro nombre para que Claude Code no la
 4. **Rama principal.** Averiguarla con `GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never git ls-remote --symref origin HEAD`: es la rama de la línea `ref: refs/heads/<rama>  HEAD`. Si no hay remoto o no responde, usar la rama anotada en el paso 1. Si no es `main`, cambiar `MAIN=main` en los dos hooks y las menciones a `main` en `CLAUDE.md` y en `docs/`.
 5. **Documentos.**
    - En `docs/estado.md` y `docs/decisiones.md`, borrar las filas de ejemplo con `< >` y dejar las tablas vacías.
-   - Si existe `docs/especificacion.md`, cargar sus secciones en `docs/README.md`. Si no existe, dejar su fila en `docs/README.md` y avisar al usuario que hay que escribirla. No inventarla.
+   - `docs/especificacion.md`, si se copió el esqueleto: queda como está. Todo su texto explica qué va en cada sección; el contenido lo escribe el equipo, no esta skill.
+   - `docs/especificacion.md`, si ya existía: comparar sus secciones con las del esqueleto por lo que contienen, no por el nombre (por ejemplo, "Requisitos" puede ser la de los pasos y "Contexto" puede cubrir "Objetivo"). En una sola pregunta, mostrarle al usuario esa correspondencia y lo que falta, y preguntar si la correspondencia está bien y si se suma lo que falta. Lo que falta se copia del esqueleto tal cual: el texto bajo el título, las secciones sin correspondiente con todo su texto y su tabla, y, en la sección de los pasos, el texto y el bloque "Formato de cada paso", al principio de esa sección. Las secciones nuevas van en el orden del esqueleto, junto a las que les corresponden; las propias del proyecto quedan donde están. No se toca lo ya escrito ni se suma fila al historial: el contenido no cambia.
+   - En los dos casos, avisar al usuario qué secciones quedan por completar y, si había pasos escritos, que todavía no tienen criterios `CA-xx`.
+   - En "Secciones de la especificación" de `docs/README.md`, dejar una fila por cada sección que tenga el archivo al terminar, en su orden. Una sección con el mismo nombre que en la plantilla conserva su descripción; otra se describe a partir de lo que contiene. En "Dónde se define cada código", `CA-xx` apunta a la sección de los pasos con su nombre real.
    - En "Carpetas del código" de `docs/README.md`, listar las carpetas de primer nivel con código propio. Quedan afuera `docs/`, las carpetas ocultas, las dependencias (`node_modules/`, `.venv/`) y la salida de compilación (`dist/`, `build/`). Preguntar al usuario qué tiene cada una.
 6. **Verificar** y mostrar la salida. Un `grep` que no encuentra nada termina con código 1, y eso es lo esperado. Si `docs/` ya tenía archivos propios, revisar a mano lo que el primer `grep` encuentre en ellos (puede ser código como `Array<string>`):
    ```bash
@@ -67,7 +70,7 @@ La plantilla de `CLAUDE.md` se guarda con otro nombre para que Claude Code no la
    ```
    El repo temporal de la última prueba se crea con la rama principal del paso 4 (`-b main` o la que corresponda).
 7. **Cerrar.**
-   - Proponer el commit en `chore/agent-workflow` con los archivos de la tabla "Qué se copia" y el mensaje "Agrega metodología agent-workflow". Esperar la respuesta del usuario. Si el repo ya tenía archivos y `.gitattributes` es nuevo, incluir `git add --renormalize .` para normalizar los finales de línea.
+   - Proponer el commit en `chore/agent-workflow` con los archivos de la tabla "Qué se copia" y el mensaje "chore: Agrega metodología agent-workflow" (la regla de commits del `CLAUDE.md` instalado ya rige). Esperar la respuesta del usuario. Si el repo ya tenía archivos y `.gitattributes` es nuevo, incluir `git add --renormalize .` para normalizar los finales de línea.
    - Avisar que hasta que se commitee, el hook de inicio de sesión va a mostrar estos cambios como "señales de otra sesión".
    - Pedirle que abra el repo en Claude Code y lo acepte como confiable para que corran los hooks.
    - El merge a `main` sigue las reglas de git del `CLAUDE.md` instalado.
