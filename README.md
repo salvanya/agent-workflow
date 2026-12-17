@@ -5,7 +5,7 @@ Plugin de Claude Code con nuestra forma de desarrollar software con agentes: có
 ## Instalación
 
 ```text
-/plugin marketplace add <usuario>/agent-workflow
+/plugin marketplace add salvanya/agent-workflow
 /plugin install agent-workflow@agent-workflow
 ```
 
