@@ -11,7 +11,7 @@
     {
       "name": "agent-workflow",
       "source": "./",
-      "description": "How we build software with AI agents: repository setup, workflow, architecture patterns and testing practices.",
+      "description": "How we build software with AI agents: repository setup and workflow.",
       "version": "0.1.0",
       "category": "workflow"
     }

@@ -2,7 +2,7 @@
 
 > 🇪🇸 **¿Preferís leerlo en español?** La versión en español está más abajo: [ir a la versión en español](#versión-en-español).
 
-A Claude Code plugin with our way of building software with AI agents: how to set up a repository, how to work in it, and, later on, architecture patterns and testing practices.
+A Claude Code plugin with our way of building software with AI agents: how to set up a repository and how to work in it.
 
 ## Installation
 
@@ -48,7 +48,7 @@ skills/
 
 ## Adding a skill
 
-1. Create `skills/<name>/SKILL.md`. The name is lowercase with hyphens and starts with a verb when possible (`setup-repo`, `writing-tests`).
+1. Create `skills/<name>/SKILL.md`. The name is lowercase with hyphens and starts with a verb when possible (like `setup-repo`).
 2. In the frontmatter, the `description` says only when to use the skill ("Use when..."), not the steps it follows.
 3. Add it to the skills table in this README and bump the version in `plugin.json` and `marketplace.json`.
 
@@ -60,7 +60,7 @@ skills/
 
 # Versión en español
 
-Plugin de Claude Code con nuestra forma de desarrollar software con agentes: cómo se prepara un repo, cómo se trabaja en él y, más adelante, patrones de arquitectura y prácticas de testing.
+Plugin de Claude Code con nuestra forma de desarrollar software con agentes: cómo se prepara un repo y cómo se trabaja en él.
 
 ## Instalación
 
@@ -106,7 +106,7 @@ skills/
 
 ## Agregar una skill
 
-1. Crear `skills/<nombre>/SKILL.md`. El nombre va en minúsculas con guiones y empieza con un verbo cuando se puede (`setup-repo`, `writing-tests`).
+1. Crear `skills/<nombre>/SKILL.md`. El nombre va en minúsculas con guiones y empieza con un verbo cuando se puede (como `setup-repo`).
 2. En el frontmatter, la `description` dice solo cuándo usarla ("Use when..."), no qué pasos sigue.
 3. Sumarla a la tabla de skills de este README y subir la versión en `plugin.json` y `marketplace.json`.
 

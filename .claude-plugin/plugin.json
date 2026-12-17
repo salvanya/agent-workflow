@@ -1,10 +1,10 @@
 {
   "name": "agent-workflow",
-  "description": "How we build software with AI agents: repository setup, workflow, architecture patterns and testing practices.",
+  "description": "How we build software with AI agents: repository setup and workflow.",
   "version": "0.1.0",
   "license": "MIT",
   "author": {
     "name": "Leandro Salvañá"
   },
-  "keywords": ["workflow", "methodology", "git", "documentation", "spec-driven", "tdd", "architecture"]
+  "keywords": ["workflow", "methodology", "git", "documentation", "spec-driven"]
 }
