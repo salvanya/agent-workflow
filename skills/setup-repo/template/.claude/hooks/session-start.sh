@@ -9,7 +9,8 @@ if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   exit 0
 fi
 
-branch=$(git rev-parse --abbrev-ref HEAD 2>/dev/null)
+# symbolic-ref: rev-parse --abbrev-ref says "HEAD" in a repo with no commits yet.
+branch=$(git symbolic-ref --short -q HEAD || echo "HEAD desacoplado")
 dirty=$(git status --porcelain 2>/dev/null | wc -l | tr -d ' ')
 worktrees=$(git worktree list 2>/dev/null | wc -l | tr -d ' ')
 others=$((worktrees - 1))

@@ -12,7 +12,9 @@ input=$(cat)
 echo "$input" | grep -Eq 'git( +-[^ ]+( +[^- ][^ ]*)?)* +commit\b' || exit 0
 
 git rev-parse --is-inside-work-tree >/dev/null 2>&1 || exit 0
-branch=$(git rev-parse --abbrev-ref HEAD 2>/dev/null)
+# symbolic-ref and not `rev-parse --abbrev-ref`: in a repo with no commits yet, rev-parse
+# returns "HEAD" and the first commit on main would slip through. Detached HEAD gives "".
+branch=$(git symbolic-ref --short -q HEAD)
 [ "$branch" = "$MAIN" ] || exit 0
 git rev-parse --verify --quiet MERGE_HEAD >/dev/null && exit 0
 
