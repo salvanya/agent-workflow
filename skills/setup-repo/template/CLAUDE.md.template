@@ -1,0 +1,76 @@
+# CLAUDE.md
+
+<Una o dos líneas: qué es el proyecto y para quién.>
+
+## Fuente de verdad
+
+`docs/especificacion.md` define qué construir y en qué orden. Este archivo no la repite: leé la sección que corresponda antes de tocar cada área.
+
+**El mapa de la documentación está en `docs/README.md`:** qué hay en cada archivo de `docs/`, en cada sección de la especificación y en cada carpeta del código, y dónde se define cada código (`DEC-xx`, `A-xx`, etc.). Empezá por ahí para saber qué leer.
+
+**Mantenimiento de la especificación.** Cuando un mensaje del equipo responda una pregunta, cambie una decisión o contradiga el documento, actualizá la especificación en el mismo trabajo: editá la sección afectada, quitá o ajustá el supuesto correspondiente y agregá una fila en su historial subiendo la versión menor. Si un cambio contradice una regla que no se negocia, preguntá antes.
+
+**Cada cosa tiene un solo lugar.** Los demás apuntan a él con su código en lugar de copiarla.
+
+**Mantenimiento del índice.** Al agregar, renombrar o borrar un archivo de `docs/`, una sección de la especificación o una carpeta del código, actualizá `docs/README.md` en el mismo trabajo. El índice lista dónde está cada cosa, no la resume. <Si existe: el test `<ruta del test>` falla si falta algo.>
+
+**Mantenimiento del estado.** Al empezar un trabajo, leé `docs/estado.md` para saber dónde quedó. Al mergear una rama a `main`, actualizalo en el mismo merge: estado del paso, rama o commit, quién lo hizo, lo que quedó pendiente, resultados de experimentos medidos y atajos provisorios (cada uno con su código `A-xx`). Una decisión técnica que surja del trabajo va como fila en `docs/decisiones.md`, con su código `DEC-xx` y quién la registró, no en el estado. Los códigos no se reutilizan ni se renumeran. El estado del proyecto no va en la memoria personal de Claude: el resto del equipo no la ve.
+
+**Quién.** El nombre sale del autor de los commits de la rama (`git log --format=%an`; antes del primer commit, `git config user.name`). No se pregunta ni se supone.
+
+| Autor del commit | Nombre |
+|---|---|
+| `<usuario-github>`, `<Nombre Apellido>` | <Nombre> |
+| `<usuario-github>`, `<Nombre Apellido>` | <Nombre> |
+| Cualquier otro | El autor tal como figura en el commit |
+
+## Inicio de sesión
+
+Después del primer mensaje, y una vez leídas estas reglas y el contexto del proyecto:
+
+1. **Actualizar.** El `git fetch origin` lo corre solo el hook de `SessionStart` (`.claude/hooks/session-start.sh`), que deja en el contexto la rama, cuántos commits está atrasado el clon respecto de `origin/main`, cuántos archivos tienen cambios sin commitear y cuántos worktrees hay. Si el hook avisa que falló, o no dejó ningún aviso, corré el fetch a mano. Si el clon está en `main` y sin cambios sin commitear, `git pull --ff-only`. En una rama de trabajo o con cambios locales no se hace pull: alcanza con avisar cuánto se atrasó respecto de `origin/main`. El hook nunca hace pull.
+2. **Informar.** Contar lo que cambió y es relevante para el pedido: los commits que llegaron y lo que diga `docs/estado.md` sobre el área. Si no llegó nada relevante, alcanza con una línea.
+3. **Elegir dónde trabajar.**
+   - Consulta, sin modificar nada: ni rama ni worktree.
+   - Trabajo, sin señales de otra sesión: rama nueva.
+   - Trabajo, con señales de otra sesión de Claude Code en esta misma máquina y este mismo clon: worktree nuevo con su rama.
+
+Son señales de otra sesión: el clon no está en `main`, tiene cambios sin commitear que no hizo esta sesión, o `git worktree list` muestra otros worktrees. La sesión de otra persona en su máquina no cuenta: para eso están las ramas. Cada worktree necesita su propia instalación de dependencias y su `.env`, y dos entornos levantados a la vez (por ejemplo, dos `docker compose up`) chocan por los puertos.
+
+Si una sesión de consulta pasa a ser de trabajo, el punto 3 se aplica en ese momento.
+
+## Git
+
+- Una rama por funcionalidad: `feat/...`, `fix/...`, `docs/...`, `chore/...` para configuración y mantenimiento, `exp/...` para experimentos. No hacer commits directos en `main` (el hook `.claude/hooks/guard-git.sh` los bloquea; terminar un merge con conflictos sí se permite). Si hace falta rama sola o worktree con rama lo define "Inicio de sesión".
+- Cada funcionalidad tiene su rama, sus commits, su merge a `main` y su push, por separado: no se juntan dos funcionalidades en un mismo merge.
+- Mientras se trabaja, commits en la rama. Cuando la funcionalidad anda (tests, lint y chequeo de tipos en verde), se actualiza `main` con `git pull`, se mergea la rama a `main` directamente, sin pull request, y se hace push.
+- <Opcional: el merge a `main` se hace con `git merge --squash`, para que cada funcionalidad quede como un solo commit. Si no lo querés, borrá esta línea.>
+- Pull request solo si el merge trae conflictos con trabajo de otra persona que quien está usando el agente no puede decidir cómo resolver. Ahí se abre con `gh pr create` y se resuelve entre los involucrados.
+- Mensajes de commit en español, en modo imperativo ("Agrega lector de QR").
+- Remoto: `origin` en GitHub (`<usuario>/<repo>`). Se publican las ramas de trabajo y `main` después del merge.
+- Nunca `git push --force` ni `git branch -D`: están denegados en `.claude/settings.json`. Para borrar una rama ya mergeada, `git branch -d`.
+
+## Verificación
+
+Antes de dar un trabajo por terminado: tests, lint y chequeo de tipos en verde, corridos en esta sesión y con la salida a la vista. Si algo falla o se saltó, se dice.
+
+## Herramientas y comandos
+
+La primera vez en cada máquina: `<instalar dependencias>` y `<script que crea el .env con secretos al azar>`. El `.env` no se sube.
+
+```powershell
+<instalar dependencias>
+<correr tests>
+<un solo test>
+<lint y formato>
+<chequeo de tipos>
+<levantar el entorno local>
+```
+
+## Entorno
+
+- Cada persona tiene el repo en una ruta distinta, y alguna puede tener `&`, `ñ` o espacios: citá siempre las rutas y no las escribas fijas en scripts ni en archivos de configuración (usá rutas relativas).
+- Los finales de línea los normaliza `.gitattributes` (`* text=auto`), así cualquier git, en Windows o en Linux, ve el repo igual.
+- Secretos (claves de API, certificados, credenciales) solo en variables de entorno. Nunca en el código, en fixtures ni en commits.
+- Este archivo tiene solo lo común al proyecto; las preferencias personales van en la memoria de cada uno y la configuración personal en `.claude/settings.local.json`, que no se versiona.
+- `.claude/settings.json` activa los plugins comunes <lista de plugins>. Claude Code ofrece instalarlos al abrir el repo como confiable. Las skills propias del proyecto van en `.claude/skills/<nombre>/SKILL.md`, con nombres que no choquen con skills personales.

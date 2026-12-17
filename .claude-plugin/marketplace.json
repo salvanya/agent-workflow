@@ -1,0 +1,19 @@
+{
+  "name": "agent-workflow",
+  "owner": {
+    "name": "Leandro Salvañá"
+  },
+  "metadata": {
+    "description": "Marketplace del plugin agent-workflow.",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "agent-workflow",
+      "source": "./",
+      "description": "How we build software with AI agents: repository setup, workflow, architecture patterns and testing practices.",
+      "version": "0.1.0",
+      "category": "workflow"
+    }
+  ]
+}
