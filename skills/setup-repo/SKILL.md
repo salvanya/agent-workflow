@@ -61,7 +61,11 @@ La plantilla de `CLAUDE.md` se guarda con otro nombre para que Claude Code no la
    grep -c $'\r' .claude/hooks/*.sh                                                          # 0 en cada archivo
    node -e "JSON.parse(require('fs').readFileSync('.claude/settings.json','utf8'))"           # o python -m json.tool
    echo '{"tool_input":{"command":"git commit -m x"}}' | bash .claude/hooks/guard-git.sh; echo $?   # 0 en la rama chore/
+   echo '{"tool_input":{"command":"git commit --no-verify -m x"}}' | bash .claude/hooks/guard-git.sh; echo $?   # 2 en cualquier rama
+   hook="$PWD/.claude/hooks/guard-git.sh"; t=$(mktemp -d); git init -q -b main "$t"
+   (cd "$t" && echo '{"tool_input":{"command":"git commit -m x"}}' | bash "$hook"); echo $?; rm -rf "$t"   # 2: bloquea en main
    ```
+   El repo temporal de la última prueba se crea con la rama principal del paso 4 (`-b main` o la que corresponda).
 7. **Cerrar.**
    - Proponer el commit en `chore/agent-workflow` con los archivos de la tabla "Qué se copia" y el mensaje "Agrega metodología agent-workflow". Esperar la respuesta del usuario. Si el repo ya tenía archivos y `.gitattributes` es nuevo, incluir `git add --renormalize .` para normalizar los finales de línea.
    - Avisar que hasta que se commitee, el hook de inicio de sesión va a mostrar estos cambios como "señales de otra sesión".

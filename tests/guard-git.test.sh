@@ -49,5 +49,27 @@ check "deja commitear con HEAD desacoplado" "$TMP/repo" "git commit -m x" 0
 mkdir "$TMP/sin-git"
 check "no hace nada fuera de un repo" "$TMP/sin-git" "git commit -m x" 0
 
+# Saltearse los hooks de git: se bloquea en cualquier rama.
+# Los comandos van como quedan dentro del JSON: \" es una comilla y \n un salto de línea.
+new_repo "$TMP/rama"
+first_commit "$TMP/rama"
+git -C "$TMP/rama" switch -q -c feat/prueba
+check "bloquea commit --no-verify en una rama" "$TMP/rama" "git commit --no-verify -m x" 2
+check "bloquea commit -n en una rama" "$TMP/rama" "git commit -n -m x" 2
+check "bloquea commit con -n combinado con otras opciones" "$TMP/rama" "git commit -nm x" 2
+check "bloquea --no-verify en la segunda línea" "$TMP/rama" 'git add .\ngit commit --no-verify -m x' 2
+check "bloquea push --no-verify" "$TMP/rama" "git push --no-verify origin feat/prueba" 2
+check "deja pasar push -n (prueba en seco)" "$TMP/rama" "git push -n origin feat/prueba" 0
+check "deja pasar un mensaje que menciona --no-verify" "$TMP/rama" 'git commit -m \"Bloquea --no-verify y -n\"' 0
+check "deja pasar un mensaje en heredoc que menciona --no-verify" "$TMP/rama" 'git commit -m \"$(cat <<'"'EOF'"'\nBloquea --no-verify\n\nCuerpo -n\nEOF\n)\"' 0
+check "deja pasar -n de otro comando encadenado" "$TMP/rama" "git commit -m x && head -n 5 f" 0
+check "deja pasar -n de otro comando en otra línea" "$TMP/rama" 'git commit -m x\nhead -n 5 f' 0
+check "bloquea -c core.hooksPath=" "$TMP/rama" "git -c core.hooksPath=/dev/null commit -m x" 2
+check "bloquea git config core.hooksPath" "$TMP/rama" "git config core.hooksPath .githooks" 2
+check "bloquea core.hookspath en minúsculas" "$TMP/rama" "git config --local core.hookspath /dev/null" 2
+check "bloquea core.hooksPath con el valor entre comillas" "$TMP/rama" 'git config core.hooksPath \"/dev/null\"' 2
+check "deja leer core.hooksPath" "$TMP/rama" "git config --get core.hooksPath" 0
+check "deja borrar core.hooksPath" "$TMP/rama" "git config --unset core.hooksPath" 0
+
 echo
 if [ "$fails" -eq 0 ]; then echo "Todo bien."; else echo "$fails pruebas fallaron."; exit 1; fi

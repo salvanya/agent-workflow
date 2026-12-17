@@ -46,9 +46,11 @@ Si una sesión de consulta pasa a ser de trabajo, el punto 3 se aplica en ese mo
 - Mientras se trabaja, commits en la rama. Cuando la funcionalidad anda (tests, lint y chequeo de tipos en verde), se actualiza `main` con `git pull`, se mergea la rama a `main` directamente, sin pull request, y se hace push.
 - <Opcional: el merge a `main` se hace con `git merge --squash`, para que cada funcionalidad quede como un solo commit. Si no lo querés, borrá esta línea.>
 - Pull request solo si el merge trae conflictos con trabajo de otra persona que quien está usando el agente no puede decidir cómo resolver. Ahí se abre con `gh pr create` y se resuelve entre los involucrados.
-- Mensajes de commit en español, en modo imperativo ("Agrega lector de QR").
+- Mensajes de commit con el prefijo del tipo de cambio (`feat:`, `fix:`, `test:`, `refactor:`, `docs:`, `chore:`) y el resto en español, en modo imperativo (`feat: Agrega lector de QR`). Commits chicos, uno por cambio con sentido propio. Si el commit no es trivial, el cuerpo dice por qué se hizo, qué cambió y con qué comando se verificó.
 - Remoto: `origin` en GitHub (`<usuario>/<repo>`). Se publican las ramas de trabajo y `main` después del merge.
 - Nunca `git push --force` ni `git branch -D`: están denegados en `.claude/settings.json`. Para borrar una rama ya mergeada, `git branch -d`.
+- Antes de borrar un worktree, se revisa si tiene cambios sin commitear. Si los tiene, se pregunta qué hacer con ellos: nunca se descartan sin preguntar.
+- Tampoco se saltean los hooks de git del proyecto: `--no-verify` y cambiar `core.hooksPath` los bloquea `.claude/hooks/guard-git.sh`. Si un hook de git falla, se arregla la causa.
 
 ## Verificación
 
@@ -71,6 +73,6 @@ La primera vez en cada máquina: `<instalar dependencias>` y `<script que crea e
 
 - Cada persona tiene el repo en una ruta distinta, y alguna puede tener `&`, `ñ` o espacios: citá siempre las rutas y no las escribas fijas en scripts ni en archivos de configuración (usá rutas relativas).
 - Los finales de línea los normaliza `.gitattributes` (`* text=auto`), así cualquier git, en Windows o en Linux, ve el repo igual.
-- Secretos (claves de API, certificados, credenciales) solo en variables de entorno. Nunca en el código, en fixtures ni en commits.
+- Secretos (claves de API, certificados, credenciales) solo en variables de entorno. Nunca en el código, en fixtures ni en commits. `.claude/settings.json` niega leer los `.env` (también `.env.example`) y `~/.ssh`.
 - Este archivo tiene solo lo común al proyecto; las preferencias personales van en la memoria de cada uno y la configuración personal en `.claude/settings.local.json`, que no se versiona.
 - `.claude/settings.json` activa los plugins comunes <lista de plugins>. Claude Code ofrece instalarlos al abrir el repo como confiable. Las skills propias del proyecto van en `.claude/skills/<nombre>/SKILL.md`, con nombres que no choquen con skills personales.

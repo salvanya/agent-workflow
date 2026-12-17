@@ -29,9 +29,9 @@ The template lives in [skills/setup-repo/template/](skills/setup-repo/template/)
 
 - **`CLAUDE.md`** (stored as `CLAUDE.md.template`): the project rules. It covers the source of truth, project status, decisions, session start, git and verification.
 - **`docs/`**: the documentation map (`README.md`), the project status (`estado.md`, shortcuts `A-xx`) and the technical decisions (`decisiones.md`, `DEC-xx`).
-- **`.claude/hooks/session-start.sh`**: when a session opens, it runs `git fetch origin` and puts the branch, how far behind `origin/main` it is, uncommitted changes, worktrees and signs of another session into the context. It never pulls.
-- **`.claude/hooks/guard-git.sh`**: blocks `git commit` on `main`, except to finish a merge with conflicts.
-- **`.claude/settings.json`**: denies `git push --force` and `git branch -D`, registers the hooks and enables the `superpowers` plugin.
+- **`.claude/hooks/session-start.sh`**: when a session starts, resumes or is cleared (not after compaction), it runs `git fetch origin` and puts the branch, how far behind `origin/main` it is, uncommitted changes, worktrees and signs of another session into the context. It never pulls.
+- **`.claude/hooks/guard-git.sh`**: blocks `git commit` on `main`, except to finish a merge with conflicts. On any branch, it blocks skipping the project's git hooks: `--no-verify` (and `-n` on commit) and setting `core.hooksPath`.
+- **`.claude/settings.json`**: denies `git push --force`, `git branch -D` and reading `.env` files (including `.env.example`) and `~/.ssh`, registers the hooks and enables the `superpowers` plugin.
 - **`.gitattributes`**: normalizes line endings. `.sh` files always use LF so bash can run them on Windows.
 
 ## Repository layout
@@ -87,9 +87,9 @@ La plantilla está en [skills/setup-repo/template/](skills/setup-repo/template/)
 
 - **`CLAUDE.md`** (guardado como `CLAUDE.md.template`): las reglas del proyecto. Cubre la fuente de verdad, el estado, las decisiones, el inicio de sesión, git y la verificación.
 - **`docs/`**: el mapa de la documentación (`README.md`), el estado del proyecto (`estado.md`, atajos `A-xx`) y las decisiones técnicas (`decisiones.md`, `DEC-xx`).
-- **`.claude/hooks/session-start.sh`**: al abrir la sesión hace `git fetch origin` y deja en el contexto la rama, el atraso respecto de `origin/main`, los cambios sin commitear, los worktrees y las señales de otra sesión. Nunca hace pull.
-- **`.claude/hooks/guard-git.sh`**: bloquea `git commit` en `main`, salvo para terminar un merge con conflictos.
-- **`.claude/settings.json`**: deniega `git push --force` y `git branch -D`, registra los hooks y activa el plugin `superpowers`.
+- **`.claude/hooks/session-start.sh`**: al abrir, retomar o limpiar la sesión (no después de una compactación) hace `git fetch origin` y deja en el contexto la rama, el atraso respecto de `origin/main`, los cambios sin commitear, los worktrees y las señales de otra sesión. Nunca hace pull.
+- **`.claude/hooks/guard-git.sh`**: bloquea `git commit` en `main`, salvo para terminar un merge con conflictos. En cualquier rama, bloquea saltearse los hooks de git del proyecto: `--no-verify` (y `-n` en commit) y cambiar `core.hooksPath`.
+- **`.claude/settings.json`**: deniega `git push --force`, `git branch -D` y leer los `.env` (también `.env.example`) y `~/.ssh`, registra los hooks y activa el plugin `superpowers`.
 - **`.gitattributes`**: normaliza los finales de línea. Los `.sh` siempre van con LF para que bash los corra en Windows.
 
 ## Estructura del repo
