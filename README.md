@@ -1,5 +1,65 @@
 # agent-workflow
 
+> 🇪🇸 **¿Preferís leerlo en español?** La versión en español está más abajo: [ir a la versión en español](#versión-en-español).
+
+A Claude Code plugin with our way of building software with AI agents: how to set up a repository, how to work in it, and, later on, architecture patterns and testing practices.
+
+## Installation
+
+```text
+/plugin marketplace add salvanya/agent-workflow
+/plugin install agent-workflow@agent-workflow
+```
+
+To try it from a local copy without installing it:
+
+```bash
+claude --plugin-dir "<path to this folder>"
+```
+
+## Skills
+
+| Skill | When to use it |
+|---|---|
+| `/agent-workflow:setup-repo` | Set up a new or existing repository with the methodology |
+
+## What `setup-repo` installs
+
+The template lives in [skills/setup-repo/template/](skills/setup-repo/template/). Its content is written in Spanish.
+
+- **`CLAUDE.md`** (stored as `CLAUDE.md.template`): the project rules. It covers the source of truth, project status, decisions, session start, git and verification.
+- **`docs/`**: the documentation map (`README.md`), the project status (`estado.md`, shortcuts `A-xx`) and the technical decisions (`decisiones.md`, `DEC-xx`).
+- **`.claude/hooks/session-start.sh`**: when a session opens, it runs `git fetch origin` and puts the branch, how far behind `origin/main` it is, uncommitted changes, worktrees and signs of another session into the context. It never pulls.
+- **`.claude/hooks/guard-git.sh`**: blocks `git commit` on `main`, except to finish a merge with conflicts.
+- **`.claude/settings.json`**: denies `git push --force` and `git branch -D`, registers the hooks and enables the `superpowers` plugin.
+- **`.gitattributes`**: normalizes line endings. `.sh` files always use LF so bash can run them on Windows.
+
+## Repository layout
+
+```text
+.claude-plugin/
+  plugin.json         plugin manifest
+  marketplace.json    lets you install it from this repository
+skills/
+  setup-repo/
+    SKILL.md
+    template/         files copied into the target repository
+```
+
+## Adding a skill
+
+1. Create `skills/<name>/SKILL.md`. The name is lowercase with hyphens and starts with a verb when possible (`setup-repo`, `writing-tests`).
+2. In the frontmatter, the `description` says only when to use the skill ("Use when..."), not the steps it follows.
+3. Add it to the skills table in this README and bump the version in `plugin.json` and `marketplace.json`.
+
+## License
+
+[MIT](LICENSE)
+
+---
+
+# Versión en español
+
 Plugin de Claude Code con nuestra forma de desarrollar software con agentes: cómo se prepara un repo, cómo se trabaja en él y, más adelante, patrones de arquitectura y prácticas de testing.
 
 ## Instalación
@@ -49,3 +109,7 @@ skills/
 1. Crear `skills/<nombre>/SKILL.md`. El nombre va en minúsculas con guiones y empieza con un verbo cuando se puede (`setup-repo`, `writing-tests`).
 2. En el frontmatter, la `description` dice solo cuándo usarla ("Use when..."), no qué pasos sigue.
 3. Sumarla a la tabla de skills de este README y subir la versión en `plugin.json` y `marketplace.json`.
+
+## Licencia
+
+[MIT](LICENSE)
