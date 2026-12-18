@@ -14,7 +14,7 @@
 
 **Glosario y criterios.** Los nombres de módulos, puertos y tests salen del glosario de la especificación; un término nuevo se agrega ahí antes de usarlo. Cada test nombra el criterio de aceptación (`CA-xx`) que prueba.
 
-**Mantenimiento del índice.** Al agregar, renombrar o borrar un archivo de `docs/`, una sección de la especificación o una carpeta del código, actualizá `docs/README.md` en el mismo trabajo. <Si existe: el test `<ruta del test>` falla si falta algo.>
+**Mantenimiento del índice.** Al agregar, renombrar o borrar un archivo de `docs/`, una sección de la especificación o una carpeta del código, actualizá `docs/README.md` en el mismo trabajo. `bash .claude/agent-workflow/check-docs.sh` falla si falta algo, y también si una fila de `docs/estado.md` o `docs/decisiones.md` no tiene su código o su fecha.
 
 **Mantenimiento del estado.** Al empezar un trabajo, leé `docs/estado.md` para saber dónde quedó. Al mergear una rama a `main`, actualizalo en el mismo merge: sus tablas dicen qué va en cada una. Lo que se borra a propósito o se prueba y no funciona se anota en "Descartado"; antes de proponer algo, mirá si ya está ahí. Una decisión técnica que surja del trabajo va a `docs/decisiones.md` si cumple la vara de ese archivo; si no, se explica en el cuerpo del commit. El estado del proyecto no va en la memoria personal de Claude: el resto del equipo no la ve.
 
@@ -79,7 +79,7 @@ Si una sesión de consulta pasa a ser de trabajo, el punto 3 se aplica en ese mo
 
 ## Verificación
 
-Antes de dar un trabajo por terminado: tests, lint y chequeo de tipos en verde, corridos en esta sesión y con la salida a la vista. El informe lista cada chequeo con su comando y su resultado: PASS, FAIL o NO CORRIDO con el motivo. Un chequeo que no se corrió nunca cuenta como aprobado.
+Antes de dar un trabajo por terminado: tests, lint, chequeo de tipos y `check-docs.sh` en verde, corridos en esta sesión y con la salida a la vista. El informe lista cada chequeo con su comando y su resultado: PASS, FAIL o NO CORRIDO con el motivo. Un chequeo que no se corrió nunca cuenta como aprobado.
 
 - Los números (tests pasados, fallados) se copian de la salida del runner. Un run con cero tests o con tests salteados es una falla.
 - Cada prueba respalda solo lo que mira: un test en verde prueba lo que ese test afirma, y una captura prueba cómo se ve, no cómo se comporta.
@@ -101,6 +101,7 @@ La primera vez en cada máquina: `<instalar dependencias>` y `<script que crea e
 <lint y formato>
 <chequeo de tipos>
 <levantar el entorno local>
+bash .claude/agent-workflow/check-docs.sh
 ```
 
 ## Entorno
@@ -109,3 +110,4 @@ La primera vez en cada máquina: `<instalar dependencias>` y `<script que crea e
 - Secretos (claves de API, certificados, credenciales) solo en variables de entorno. Nunca en el código, en fixtures ni en commits. `.claude/settings.json` niega leer los `.env` (también `.env.example`) y `~/.ssh`.
 - Este archivo tiene solo lo común al proyecto; la configuración personal va en `.claude/settings.local.json`, que no se versiona.
 - `.claude/settings.json` activa los plugins comunes <lista de plugins>.
+- `.claude/agent-workflow/` guarda la plantilla de este archivo tal como se instaló (`CLAUDE.md.base`) y su versión, para poder aplicar una versión nueva sin perder lo que escribió el equipo. No se edita ni se borra.
