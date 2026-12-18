@@ -4,10 +4,18 @@
 #   is allowed, so conflicts can be resolved on main.
 # - On any branch: `--no-verify` on commit or push, `-n` on commit (on push it is a dry run),
 #   and setting `core.hooksPath` with `-c` or `git config`.
-# Exit code 2 blocks the tool call and shows stderr to Claude.
-# Limits: it checks the branch of the hook's working directory, not of a `cd` or `git -C`
-# inside the command; it stops the usual ways of skipping the checks, not every possible one
-# (for example, a script that runs git by itself).
+#
+# Contract:
+# - Blocks: yes. Exit code 2 stops the tool call and shows stderr to Claude.
+# - Fails closed: .claude/settings.json sets `"onFailure": "block"`, so if this script is
+#   missing or runs past its timeout, the git command is blocked instead of let through.
+#   Needs Claude Code 2.1.295 or later; older versions ignore the field and fail open.
+# - Runs: only for Bash commands with a `git ...` part (`"if": "Bash(git *)"`), so a broken
+#   guard stops git and nothing else. It speaks only when it blocks.
+# - Limits: it guards against a careless agent, not a hostile one. It checks the branch of the
+#   hook's working directory, not of a `cd` or `git -C` inside the command. It does not see git
+#   run by something else (`bash -c "git ..."`, `xargs git`, a script).
+# - Turn off: remove its entry from hooks.PreToolUse in .claude/settings.json.
 
 MAIN=main
 input=$(cat)

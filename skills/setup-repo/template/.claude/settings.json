@@ -9,6 +9,13 @@
       "Read(**/.env)",
       "Read(**/.env.*)",
       "Read(~/.ssh/**)"
+    ],
+    "ask": [
+      "Bash(git reset --hard*)",
+      "Bash(git clean *)",
+      "Bash(git checkout -- *)",
+      "Bash(git checkout .)",
+      "Bash(git restore *)"
     ]
   },
   "enabledPlugins": {
@@ -26,6 +33,16 @@
             "statusMessage": "Actualizando referencias de origin..."
           }
         ]
+      },
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/session-start.sh\" --indice",
+            "timeout": 10
+          }
+        ]
       }
     ],
     "PreToolUse": [
@@ -34,8 +51,10 @@
         "hooks": [
           {
             "type": "command",
+            "if": "Bash(git *)",
             "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-git.sh\"",
-            "timeout": 10
+            "timeout": 10,
+            "onFailure": "block"
           }
         ]
       }

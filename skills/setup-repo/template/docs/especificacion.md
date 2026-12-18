@@ -1,6 +1,6 @@
 # Especificación
 
-Fuente de verdad: qué se construye, para quién y en qué orden. Cuando algo cambia, se edita la sección afectada y se suma una fila al historial (ver `CLAUDE.md`, Mantenimiento de la especificación).
+Fuente de verdad: qué se construye, para quién y en qué orden. Cuando un mensaje del equipo responde una pregunta, cambia una decisión o contradice este documento, se actualiza en el mismo trabajo: se edita la sección afectada, se quita o ajusta el supuesto que corresponda y se suma una fila al historial subiendo la versión menor.
 
 ## Objetivo
 

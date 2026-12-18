@@ -32,7 +32,7 @@ La plantilla de `CLAUDE.md` se guarda con otro nombre para que Claude Code no la
 2. **Revisar qué existe.** Para cada destino de la tabla:
    - No existe: se copia con `cp`, para que los `.sh` conserven los finales LF.
    - `.gitignore` o `.gitattributes`: agregar solo las líneas que falten.
-   - `.claude/settings.json`: combinar el JSON. Conservar todas las claves que ya tenía. Unir las listas de `permissions.deny`. Sumar los hooks de `SessionStart` y `PreToolUse`, salvo los que ya estén con el mismo `command`. Agregar los `enabledPlugins` que falten.
+   - `.claude/settings.json`: combinar el JSON. Conservar todas las claves que ya tenía. Unir las listas de `permissions.deny` y de `permissions.ask`. Sumar los hooks de `SessionStart` (son dos: el de inicio y el de después de compactar) y de `PreToolUse`, salvo los que ya estén con el mismo `command`. Agregar los `enabledPlugins` que falten.
    - `CLAUDE.md` u otro archivo de `docs/`: mostrar al usuario qué secciones de la plantilla faltan y preguntar cómo integrarlas. Nunca sobrescribir. `docs/especificacion.md` se trata en el paso 5.
 3. **Completar lo que está entre `< >` en `CLAUDE.md`.** Cada dato sale de un lugar:
 
@@ -48,7 +48,6 @@ La plantilla de `CLAUDE.md` se guarda con otro nombre para que Claude Code no la
    | Línea opcional de `--squash` | Preguntar si la quiere. Si no, borrar la línea |
    | Test que valida el índice | Borrar la frase, salvo que el usuario diga que existe un test que revisa `docs/README.md` |
 
-   `.claude/skills/<nombre>/SKILL.md` no es un dato a completar: queda tal cual.
 4. **Rama principal.** Averiguarla con `GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never git ls-remote --symref origin HEAD`: es la rama de la línea `ref: refs/heads/<rama>  HEAD`. Si no hay remoto o no responde, usar la rama anotada en el paso 1. Si no es `main`, cambiar `MAIN=main` en los dos hooks y las menciones a `main` en `CLAUDE.md` y en `docs/`.
 5. **Documentos.**
    - En `docs/estado.md` y `docs/decisiones.md`, borrar las filas de ejemplo con `< >` y dejar las tablas vacías.
@@ -59,7 +58,7 @@ La plantilla de `CLAUDE.md` se guarda con otro nombre para que Claude Code no la
    - En "Carpetas del código" de `docs/README.md`, listar las carpetas de primer nivel con código propio. Quedan afuera `docs/`, las carpetas ocultas, las dependencias (`node_modules/`, `.venv/`) y la salida de compilación (`dist/`, `build/`). Preguntar al usuario qué tiene cada una.
 6. **Verificar** y mostrar la salida. Un `grep` que no encuentra nada termina con código 1, y eso es lo esperado. Si `docs/` ya tenía archivos propios, revisar a mano lo que el primer `grep` encuentre en ellos (puede ser código como `Array<string>`):
    ```bash
-   grep -rn '<[^>]*>' CLAUDE.md docs/ | grep -v -e '\.claude/skills/<nombre>' -e '<archivo>'   # sin resultados
+   grep -rn '<[^>]*>' CLAUDE.md docs/ | grep -v -e '<archivo>'   # sin resultados
    bash -n .claude/hooks/session-start.sh && bash -n .claude/hooks/guard-git.sh
    grep -c $'\r' .claude/hooks/*.sh                                                          # 0 en cada archivo
    node -e "JSON.parse(require('fs').readFileSync('.claude/settings.json','utf8'))"           # o python -m json.tool
@@ -67,12 +66,14 @@ La plantilla de `CLAUDE.md` se guarda con otro nombre para que Claude Code no la
    echo '{"tool_input":{"command":"git commit --no-verify -m x"}}' | bash .claude/hooks/guard-git.sh; echo $?   # 2 en cualquier rama
    hook="$PWD/.claude/hooks/guard-git.sh"; t=$(mktemp -d); git init -q -b main "$t"
    (cd "$t" && echo '{"tool_input":{"command":"git commit -m x"}}' | bash "$hook"); echo $?; rm -rf "$t"   # 2: bloquea en main
+   bash .claude/hooks/session-start.sh --indice; echo $?   # 0; sin pasos en curso ni decisiones no imprime nada
    ```
    El repo temporal de la última prueba se crea con la rama principal del paso 4 (`-b main` o la que corresponda).
 7. **Cerrar.**
    - Proponer el commit en `chore/agent-workflow` con los archivos de la tabla "Qué se copia" y el mensaje "chore: Agrega metodología agent-workflow" (la regla de commits del `CLAUDE.md` instalado ya rige). Esperar la respuesta del usuario. Si el repo ya tenía archivos y `.gitattributes` es nuevo, incluir `git add --renormalize .` para normalizar los finales de línea.
    - Avisar que hasta que se commitee, el hook de inicio de sesión va a mostrar estos cambios como "señales de otra sesión".
    - Pedirle que abra el repo en Claude Code y lo acepte como confiable para que corran los hooks.
+   - Avisar que `guard-git.sh` falla cerrado (si el script falta o se cuelga, los comandos de git se bloquean) solo desde Claude Code 2.1.295: mostrar `claude --version` y, si es anterior, decir que ahí un hook roto deja pasar los comandos.
    - El merge a `main` sigue las reglas de git del `CLAUDE.md` instalado.
 
 ## Errores comunes
