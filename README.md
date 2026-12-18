@@ -27,7 +27,7 @@ claude --plugin-dir "<path to this folder>"
 
 The template lives in [skills/setup-repo/template/](skills/setup-repo/template/). Its content is written in Spanish.
 
-- **`CLAUDE.md`** (stored as `CLAUDE.md.template`): the project rules. It covers the source of truth, project status, decisions, session start, git, working alongside `superpowers` and verification.
+- **`CLAUDE.md`** (stored as `CLAUDE.md.template`): the project rules. It covers the source of truth, project status, decisions, session start, how to work (announcing the size of the task, questions, when to stop, simplicity, surgical changes, root causes, delegation), git, working alongside `superpowers` and verification with evidence (PASS, FAIL or NOT RUN).
 - **`docs/`**: the documentation map (`README.md`); a specification skeleton (`especificacion.md`) with a domain glossary and acceptance criteria `CA-xx`; the project status (`estado.md`, with what was discarded and shortcuts `A-xx`); and the technical decisions (`decisiones.md`, `DEC-xx`), only for those that are hard to reverse, surprising without context and the result of a real trade-off.
 - **`.claude/hooks/session-start.sh`**: when a session starts, resumes or is cleared (not after compaction), it runs `git fetch origin` and puts the branch, how far behind `origin/main` it is, uncommitted changes, worktrees and signs of another session into the context. It never pulls.
 - **`.claude/hooks/guard-git.sh`**: blocks `git commit` on `main`, except to finish a merge with conflicts. On any branch, it blocks skipping the project's git hooks: `--no-verify` (and `-n` on commit) and setting `core.hooksPath`.
@@ -85,7 +85,7 @@ claude --plugin-dir "<ruta a esta carpeta>"
 
 La plantilla está en [skills/setup-repo/template/](skills/setup-repo/template/):
 
-- **`CLAUDE.md`** (guardado como `CLAUDE.md.template`): las reglas del proyecto. Cubre la fuente de verdad, el estado, las decisiones, el inicio de sesión, git, la convivencia con `superpowers` y la verificación.
+- **`CLAUDE.md`** (guardado como `CLAUDE.md.template`): las reglas del proyecto. Cubre la fuente de verdad, el estado, las decisiones, el inicio de sesión, cómo trabajar (anunciar el tamaño del trabajo, preguntar, cuándo frenar, simplicidad, cambios quirúrgicos, causa raíz, delegación), git, la convivencia con `superpowers` y la verificación con evidencia (PASS, FAIL o NO CORRIDO).
 - **`docs/`**: el mapa de la documentación (`README.md`); un esqueleto de especificación (`especificacion.md`) con glosario del dominio y criterios de aceptación `CA-xx`; el estado del proyecto (`estado.md`, con lo descartado y los atajos `A-xx`); y las decisiones técnicas (`decisiones.md`, `DEC-xx`), solo las difíciles de revertir, sorprendentes sin contexto y con alternativas reales.
 - **`.claude/hooks/session-start.sh`**: al abrir, retomar o limpiar la sesión (no después de una compactación) hace `git fetch origin` y deja en el contexto la rama, el atraso respecto de `origin/main`, los cambios sin commitear, los worktrees y las señales de otra sesión. Nunca hace pull.
 - **`.claude/hooks/guard-git.sh`**: bloquea `git commit` en `main`, salvo para terminar un merge con conflictos. En cualquier rama, bloquea saltearse los hooks de git del proyecto: `--no-verify` (y `-n` en commit) y cambiar `core.hooksPath`.
