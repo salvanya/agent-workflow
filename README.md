@@ -2,7 +2,7 @@
 
 > 🇪🇸 **¿Preferís leerlo en español?** La versión en español está más abajo: [ir a la versión en español](#versión-en-español).
 
-A Claude Code plugin with our way of building software with AI agents: how to set up a repository, how to work in it, how to review the work, how to merge it, how to hand unfinished work over to the next session and how to answer a design question with a throwaway experiment.
+A Claude Code plugin with our way of building software with AI agents: how to set up a repository, how to work in it, how to review the work, how to merge it, how to hand unfinished work over to the next session how to answer a design question with a throwaway experiment and how to weigh a decision that is hard to reverse.
 
 ## Installation
 
@@ -26,8 +26,9 @@ claude --plugin-dir "<path to this folder>"
 | `agent-workflow:merge-branch` | Takes a reviewed branch into the main branch without a pull request. It brings the main branch into it if it moved, updates `docs/estado.md`, runs the checks on that result and asks you one yes-or-no question. With your yes it pushes, moves the main branch to that same commit and deletes the local branch | When a branch is finished and reviewed. Not to open or merge a GitHub pull request, or to merge one work branch into another | Nothing is pushed and the main branch does not move before your yes; a branch without an approved review, or changed after it, is not merged; what lands on the main branch is the commit you were shown |
 | `agent-workflow:write-handoff` | Writes `HANDOFF.md` at the root of the project so a new session can pick up unfinished work: the goal, what works and what is broken (checked at that moment, not remembered), what was tried and why it failed, the next steps and what you asked not to do. Decisions, shortcuts and discarded approaches go to `docs/` first; the handoff only names them. Git ignores the file | When you stop in the middle of something and will continue later or in a fresh session, or when a long session keeps retrying the same failed fix. Not for the final report of finished work | `git status` does not list the file; a new session that reads only that file does not retry what already failed, and tells you what it understood before changing anything |
 | `agent-workflow:run-spike` | Answers a design question with a spike: throwaway code in its own folder and its own `exp/` branch, so your work branch and what is uncommitted in it are not touched. The question and what result would answer it are committed before the code. The measured result is written down in `docs/estado.md`, with a pointer to the branch | When a question cannot be settled by talking or reading (is this fast enough, does this approach work, which of two options is better). Not for building the feature or fixing a bug | Your work branch shows no change except the new rows in `docs/`; the `exp/` branch has `SPIKE.md` with the question, the criterion, the command and its output; the answer you get comes with a measured number |
+| `agent-workflow:weigh-decision` | Before a decision that is hard to reverse, it lists what the project already decided, discarded and measured, and quotes with file and line what contradicts or repeats each option. Then three subagents that do not see the conversation give their view from one angle each (skeptic, pragmatist, critic). The summary shows the strongest disagreement instead of averaging it, and you decide. Your answer is recorded as a `DEC-xx` row | When you are choosing a database, a framework, an architecture or a data model, replacing an earlier decision, or you want the case against a plan. Not for a choice that is cheap to undo, a factual question or a code review | The summary quotes the rows of `docs/` that go against the proposal, each voice names one option and what would change its mind, the strongest objection is there even if the recommendation goes the other way, and nothing is recorded or built before you answer |
 
-`setup-repo` runs only when you type it: Claude does not start it on its own. Claude starts `review-branch` when a branch is ready to merge and `merge-branch` once it is approved, and you can also ask for them ("review this branch", "merge this branch"). `merge-branch` never publishes without your yes. Claude starts `write-handoff` when you say you are stopping or want a fresh session, or when you ask for a handoff. Claude starts `run-spike` when a design question needs an experiment to be answered, or when you ask it to try something and see.
+`setup-repo` runs only when you type it: Claude does not start it on its own. Claude starts `review-branch` when a branch is ready to merge and `merge-branch` once it is approved, and you can also ask for them ("review this branch", "merge this branch"). `merge-branch` never publishes without your yes. Claude starts `write-handoff` when you say you are stopping or want a fresh session, or when you ask for a handoff. Claude starts `run-spike` when a design question needs an experiment to be answered, or when you ask it to try something and see. Claude starts `weigh-decision` before a decision that is hard to reverse and has real alternatives, or when you ask for a second opinion; it launches three subagents, so it costs more than a normal answer.
 
 ## What `setup-repo` installs
 
@@ -75,6 +76,10 @@ skills/
   run-spike/
     SKILL.md            the steps
     spike.sh            opens a spike in its own folder and branch, commits it, closes it and lists them
+  weigh-decision/
+    SKILL.md            the steps
+    historia.sh         what the project already decided, discarded and measured, with file and line
+    voz.md              instructions for the three subagents (skeptic, pragmatist, critic)
 tests/                  behavior tests for the hooks and scripts
 ```
 
@@ -94,7 +99,7 @@ The tests are bash scripts: `bash tests/<name>.test.sh` (on Windows, from Git Ba
 
 # Versión en español
 
-Plugin de Claude Code con nuestra forma de desarrollar software con agentes: cómo se prepara un repo, cómo se trabaja en él, cómo se revisa el trabajo, cómo se mergea, cómo se le pasa un trabajo a medias a la sesión siguiente y cómo se responde una pregunta de diseño con un experimento descartable.
+Plugin de Claude Code con nuestra forma de desarrollar software con agentes: cómo se prepara un repo, cómo se trabaja en él, cómo se revisa el trabajo, cómo se mergea, cómo se le pasa un trabajo a medias a la sesión siguiente cómo se responde una pregunta de diseño con un experimento descartable y cómo se sopesa una decisión difícil de revertir.
 
 ## Instalación
 
@@ -118,8 +123,9 @@ claude --plugin-dir "<ruta a esta carpeta>"
 | `agent-workflow:merge-branch` | Lleva una rama revisada a la rama principal, sin pull request. Le trae la rama principal si avanzó, actualiza `docs/estado.md`, corre los chequeos sobre ese resultado y te hace una sola pregunta de sí o no. Con tu sí hace push, mueve la rama principal a ese mismo commit y borra la rama local | Cuando una rama está terminada y revisada. No para abrir o mergear un pull request de GitHub, ni para mergear una rama de trabajo en otra | No se publica nada ni se mueve la rama principal antes de tu sí; una rama sin revisión aprobada, o que cambió después, no se mergea; lo que llega a la rama principal es el commit que se te mostró |
 | `agent-workflow:write-handoff` | Escribe `HANDOFF.md` en la raíz del proyecto para que una sesión nueva retome un trabajo a medias: el objetivo, qué anda y qué está roto (comprobado en ese momento, no recordado), qué se intentó y por qué falló, los próximos pasos y lo que pediste que no se haga. Las decisiones, los atajos y lo descartado van antes a `docs/`; el traspaso solo los nombra. Git ignora el archivo | Cuando cortás un trabajo por la mitad y vas a seguir después o en una sesión nueva, o cuando una sesión larga insiste con el mismo arreglo que ya falló. No para el reporte final de un trabajo terminado | `git status` no lista el archivo; una sesión nueva que lee solo ese archivo no repite lo que ya falló y te cuenta qué entendió antes de cambiar nada |
 | `agent-workflow:run-spike` | Responde una pregunta de diseño con un spike: código descartable en una carpeta aparte y en su propia rama `exp/`, para no tocar tu rama de trabajo ni lo que tiene sin commitear. La pregunta y qué resultado la respondería se commitean antes que el código. El resultado medido queda anotado en `docs/estado.md`, con un puntero a la rama | Cuando una pregunta no se resuelve charlando ni leyendo (si algo es lo bastante rápido, si un enfoque funciona, cuál de dos opciones conviene). No para construir la funcionalidad ni para arreglar un bug | Tu rama de trabajo no muestra cambios, salvo las filas nuevas en `docs/`; la rama `exp/` tiene `SPIKE.md` con la pregunta, el criterio, el comando y su salida; la respuesta te llega con un número medido |
+| `agent-workflow:weigh-decision` | Antes de una decisión difícil de revertir, lista lo que el proyecto ya decidió, descartó y midió, y cita con archivo y línea lo que contradice o repite cada opción. Después tres subagentes que no ven la conversación opinan cada uno desde un ángulo (escéptico, pragmático, crítico). La síntesis muestra el desacuerdo más fuerte en vez de promediarlo, y decidís vos. Tu respuesta queda como una fila `DEC-xx` | Cuando elegís una base de datos, un framework, una arquitectura o un modelo de datos, cuando reemplazás una decisión anterior, o cuando querés los argumentos en contra de un plan. No para una elección barata de deshacer, una pregunta de hecho ni una revisión de código | La síntesis cita las filas de `docs/` que van contra la propuesta, cada voz nombra una opción y qué la haría cambiar, la objeción más fuerte aparece aunque la recomendación vaya para otro lado, y nada se registra ni se construye antes de tu respuesta |
 
-`setup-repo` corre solo cuando la escribís: Claude no la dispara por su cuenta. `review-branch` la dispara Claude cuando una rama está lista para mergear, y `merge-branch` cuando ya está aprobada; también se las podés pedir ("revisá esta rama", "mergeá esta rama"). `merge-branch` nunca publica sin tu sí. `write-handoff` la dispara Claude cuando decís que cortás o que querés una sesión nueva, o cuando pedís un traspaso. `run-spike` la dispara Claude cuando una pregunta de diseño necesita un experimento para responderse, o cuando le pedís que pruebe algo.
+`setup-repo` corre solo cuando la escribís: Claude no la dispara por su cuenta. `review-branch` la dispara Claude cuando una rama está lista para mergear, y `merge-branch` cuando ya está aprobada; también se las podés pedir ("revisá esta rama", "mergeá esta rama"). `merge-branch` nunca publica sin tu sí. `write-handoff` la dispara Claude cuando decís que cortás o que querés una sesión nueva, o cuando pedís un traspaso. `run-spike` la dispara Claude cuando una pregunta de diseño necesita un experimento para responderse, o cuando le pedís que pruebe algo. `weigh-decision` la dispara Claude antes de una decisión difícil de revertir con alternativas reales, o cuando pedís una segunda opinión; lanza tres subagentes, así que cuesta más que una respuesta normal.
 
 ## Qué instala `setup-repo`
 
@@ -167,6 +173,10 @@ skills/
   run-spike/
     SKILL.md            los pasos
     spike.sh            abre un spike en su carpeta y su rama, lo commitea, lo cierra y los lista
+  weigh-decision/
+    SKILL.md            los pasos
+    historia.sh         lo que el proyecto ya decidió, descartó y midió, con archivo y línea
+    voz.md              instrucciones de los tres subagentes (escéptico, pragmático, crítico)
 tests/                  pruebas de comportamiento de los hooks y los scripts
 ```
 
