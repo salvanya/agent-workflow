@@ -12,6 +12,8 @@
 #   not committed (a review does not cover them) and the row of docs/estado.md that names the
 #   branch. The base comes from --base, else MAIN= in .claude/hooks/guard-git.sh, else the only
 #   local branch called main or master, else the main branch of origin. It never guesses.
+#   When the local base is behind its remote branch (no fetch is done here), the range starts
+#   at the remote one: what is already published there is not this branch's work.
 # - registrar refuses when HEAD is no longer the reviewed commit: a verdict is about the code the
 #   reviewers read. It appends "<commit> <veredicto> <rama> <fecha>" to agent-workflow/revisiones inside
 #   the git folder shared by every worktree. It writes nothing in the working tree.
@@ -82,6 +84,15 @@ case $cmd in
       exit 2
     fi
     since=$(git merge-base "$base" HEAD) || { echo "'$branch' y '$base' no tienen un commit en común."; exit 3; }
+    up=$(git rev-parse --abbrev-ref "$base@{upstream}" 2>/dev/null) || up=""
+    if [ -z "$up" ] && git show-ref --verify -q "refs/remotes/origin/$base"; then up="origin/$base"; fi
+    if [ -n "$up" ] && [ "$(git rev-parse "$up")" != "$(git rev-parse "$base")" ] &&
+       git merge-base --is-ancestor "$base" "$up"; then
+      later=$(git merge-base "$up" HEAD)
+      if [ -n "$later" ] && [ "$later" != "$since" ]; then
+        since=$later; from="$from; se mide desde $up, que está más adelante"
+      fi
+    fi
     commits=$(git rev-list --count "$since..HEAD")
     if [ "$commits" -eq 0 ]; then
       echo "'$branch' no tiene commits que no estén en la rama base ($base): no hay nada que revisar."

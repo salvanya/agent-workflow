@@ -1,10 +1,10 @@
 {
   "name": "agent-workflow",
-  "description": "How we build software with AI agents: repository setup, workflow and code review.",
-  "version": "0.7.0",
+  "description": "How we build software with AI agents: repository setup, workflow, code review and merging.",
+  "version": "0.8.0",
   "license": "MIT",
   "author": {
     "name": "Leandro Salvañá"
   },
-  "keywords": ["workflow", "methodology", "git", "documentation", "spec-driven", "code-review"]
+  "keywords": ["workflow", "methodology", "git", "documentation", "spec-driven", "code-review", "merge"]
 }

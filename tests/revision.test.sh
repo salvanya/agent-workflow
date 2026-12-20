@@ -213,5 +213,30 @@ reg "$TMP/wt" aprobada
 exits "registrar desde un worktree termina con 0" 0
 if grep -q "feat/wt" "$R/.git/agent-workflow/revisiones"; then ok "el veredicto del worktree queda en el registro común"; else bad "el veredicto del worktree queda en el registro común"; fi
 
+# --- La base local quedó atrás de la del remoto: lo ya publicado no es trabajo de la rama ---
+new atras
+A="$TMP/atras"
+git init -q --bare -b main "$A.git"
+g "$A" remote add origin "$A.git"
+g "$A" push -q -u origin main
+g "$A" switch -q -c feat/x
+commit "$A" src/x.js "cambio de la rama"
+git clone -q "$A.git" "$TMP/atras-otra"
+commit "$TMP/atras-otra" ajeno.txt "cambio de otra persona"
+g "$TMP/atras-otra" push -q origin main
+g "$A" fetch -q origin
+g "$A" merge -q --no-edit origin/main
+run "$A" alcance
+exits "con la base local atrás del remoto termina con 0" 0
+has "mide desde la base del remoto" "$out" "desde: $(git -C "$A" rev-parse origin/main)"
+has "y lo dice" "$out" "se mide desde origin/main"
+hasnt "no lista el archivo de la otra persona" "$out" "ajeno.txt"
+has "lista el de la rama" "$out" "src/x.js"
+g "$A" switch -q main
+commit "$A" local.txt "commit local sin publicar"
+g "$A" switch -q feat/x
+run "$A" alcance
+hasnt "si la base local y la del remoto se separaron, no elige la del remoto" "$out" "se mide desde origin/main"
+
 echo
 if [ "$fails" -eq 0 ]; then echo "Todo bien."; else echo "$fails fallas."; exit 1; fi

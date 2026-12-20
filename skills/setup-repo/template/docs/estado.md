@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-Se lee al empezar un trabajo y se actualiza en el mismo merge a `main` (ver `CLAUDE.md`, Mantenimiento del estado). Cada fila dice cuándo se actualizó: una fila "en curso" con fecha vieja se verifica contra git (rama y último commit) antes de darla por cierta.
+Se lee al empezar un trabajo y se actualiza en la rama, justo antes de integrarla a `main` (ver `CLAUDE.md`, Mantenimiento del estado). Cada fila dice cuándo se actualizó: una fila "en curso" con fecha vieja se verifica contra git (rama y último commit) antes de darla por cierta.
 
 ## Pasos
 
