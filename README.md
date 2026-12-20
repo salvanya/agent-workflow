@@ -2,7 +2,7 @@
 
 > 🇪🇸 **¿Preferís leerlo en español?** La versión en español está más abajo: [ir a la versión en español](#versión-en-español).
 
-A Claude Code plugin with our way of building software with AI agents: how to set up a repository, how to work in it, how to review the work, how to merge it and how to hand unfinished work over to the next session.
+A Claude Code plugin with our way of building software with AI agents: how to set up a repository, how to work in it, how to review the work, how to merge it, how to hand unfinished work over to the next session and how to answer a design question with a throwaway experiment.
 
 ## Installation
 
@@ -25,8 +25,9 @@ claude --plugin-dir "<path to this folder>"
 | `agent-workflow:review-branch` | Reviews the commits of the current branch before merging. One subagent checks the code (bugs, security, the rules in `CLAUDE.md`), another checks it against the step's acceptance criteria and its scope, and a third tries to refute each finding. Records the verdict, approved or rejected, for that exact commit | When the work on a branch is done, before merging it. Not for a GitHub pull request by number, a single file or a security audit of the whole repository | Each finding comes with its file, line and evidence; a branch with failing checks is not reviewed; after a new commit the previous verdict no longer counts |
 | `agent-workflow:merge-branch` | Takes a reviewed branch into the main branch without a pull request. It brings the main branch into it if it moved, updates `docs/estado.md`, runs the checks on that result and asks you one yes-or-no question. With your yes it pushes, moves the main branch to that same commit and deletes the local branch | When a branch is finished and reviewed. Not to open or merge a GitHub pull request, or to merge one work branch into another | Nothing is pushed and the main branch does not move before your yes; a branch without an approved review, or changed after it, is not merged; what lands on the main branch is the commit you were shown |
 | `agent-workflow:write-handoff` | Writes `HANDOFF.md` at the root of the project so a new session can pick up unfinished work: the goal, what works and what is broken (checked at that moment, not remembered), what was tried and why it failed, the next steps and what you asked not to do. Decisions, shortcuts and discarded approaches go to `docs/` first; the handoff only names them. Git ignores the file | When you stop in the middle of something and will continue later or in a fresh session, or when a long session keeps retrying the same failed fix. Not for the final report of finished work | `git status` does not list the file; a new session that reads only that file does not retry what already failed, and tells you what it understood before changing anything |
+| `agent-workflow:run-spike` | Answers a design question with a spike: throwaway code in its own folder and its own `exp/` branch, so your work branch and what is uncommitted in it are not touched. The question and what result would answer it are committed before the code. The measured result is written down in `docs/estado.md`, with a pointer to the branch | When a question cannot be settled by talking or reading (is this fast enough, does this approach work, which of two options is better). Not for building the feature or fixing a bug | Your work branch shows no change except the new rows in `docs/`; the `exp/` branch has `SPIKE.md` with the question, the criterion, the command and its output; the answer you get comes with a measured number |
 
-`setup-repo` runs only when you type it: Claude does not start it on its own. Claude starts `review-branch` when a branch is ready to merge and `merge-branch` once it is approved, and you can also ask for them ("review this branch", "merge this branch"). `merge-branch` never publishes without your yes. Claude starts `write-handoff` when you say you are stopping or want a fresh session, or when you ask for a handoff.
+`setup-repo` runs only when you type it: Claude does not start it on its own. Claude starts `review-branch` when a branch is ready to merge and `merge-branch` once it is approved, and you can also ask for them ("review this branch", "merge this branch"). `merge-branch` never publishes without your yes. Claude starts `write-handoff` when you say you are stopping or want a fresh session, or when you ask for a handoff. Claude starts `run-spike` when a design question needs an experiment to be answered, or when you ask it to try something and see.
 
 ## What `setup-repo` installs
 
@@ -71,6 +72,9 @@ skills/
   write-handoff/
     SKILL.md            the steps
     traspaso.sh         where HANDOFF.md goes, makes git ignore it, and the facts of the moment
+  run-spike/
+    SKILL.md            the steps
+    spike.sh            opens a spike in its own folder and branch, commits it, closes it and lists them
 tests/                  behavior tests for the hooks and scripts
 ```
 
@@ -90,7 +94,7 @@ The tests are bash scripts: `bash tests/<name>.test.sh` (on Windows, from Git Ba
 
 # Versión en español
 
-Plugin de Claude Code con nuestra forma de desarrollar software con agentes: cómo se prepara un repo, cómo se trabaja en él, cómo se revisa el trabajo, cómo se mergea y cómo se le pasa un trabajo a medias a la sesión siguiente.
+Plugin de Claude Code con nuestra forma de desarrollar software con agentes: cómo se prepara un repo, cómo se trabaja en él, cómo se revisa el trabajo, cómo se mergea, cómo se le pasa un trabajo a medias a la sesión siguiente y cómo se responde una pregunta de diseño con un experimento descartable.
 
 ## Instalación
 
@@ -113,8 +117,9 @@ claude --plugin-dir "<ruta a esta carpeta>"
 | `agent-workflow:review-branch` | Revisa los commits de la rama actual antes de mergear. Un subagente revisa el código (errores, seguridad, las reglas de `CLAUDE.md`), otro lo compara con los criterios de aceptación del paso y su alcance, y un tercero intenta refutar cada hallazgo. Registra el veredicto, aprobada o rechazada, para ese commit exacto | Cuando el trabajo de una rama está terminado, antes de mergearla. No para un pull request de GitHub por número, un solo archivo o una auditoría de seguridad de todo el repo | Cada hallazgo trae su archivo, su línea y su evidencia; una rama con chequeos en rojo no se revisa; después de un commit nuevo, el veredicto anterior deja de valer |
 | `agent-workflow:merge-branch` | Lleva una rama revisada a la rama principal, sin pull request. Le trae la rama principal si avanzó, actualiza `docs/estado.md`, corre los chequeos sobre ese resultado y te hace una sola pregunta de sí o no. Con tu sí hace push, mueve la rama principal a ese mismo commit y borra la rama local | Cuando una rama está terminada y revisada. No para abrir o mergear un pull request de GitHub, ni para mergear una rama de trabajo en otra | No se publica nada ni se mueve la rama principal antes de tu sí; una rama sin revisión aprobada, o que cambió después, no se mergea; lo que llega a la rama principal es el commit que se te mostró |
 | `agent-workflow:write-handoff` | Escribe `HANDOFF.md` en la raíz del proyecto para que una sesión nueva retome un trabajo a medias: el objetivo, qué anda y qué está roto (comprobado en ese momento, no recordado), qué se intentó y por qué falló, los próximos pasos y lo que pediste que no se haga. Las decisiones, los atajos y lo descartado van antes a `docs/`; el traspaso solo los nombra. Git ignora el archivo | Cuando cortás un trabajo por la mitad y vas a seguir después o en una sesión nueva, o cuando una sesión larga insiste con el mismo arreglo que ya falló. No para el reporte final de un trabajo terminado | `git status` no lista el archivo; una sesión nueva que lee solo ese archivo no repite lo que ya falló y te cuenta qué entendió antes de cambiar nada |
+| `agent-workflow:run-spike` | Responde una pregunta de diseño con un spike: código descartable en una carpeta aparte y en su propia rama `exp/`, para no tocar tu rama de trabajo ni lo que tiene sin commitear. La pregunta y qué resultado la respondería se commitean antes que el código. El resultado medido queda anotado en `docs/estado.md`, con un puntero a la rama | Cuando una pregunta no se resuelve charlando ni leyendo (si algo es lo bastante rápido, si un enfoque funciona, cuál de dos opciones conviene). No para construir la funcionalidad ni para arreglar un bug | Tu rama de trabajo no muestra cambios, salvo las filas nuevas en `docs/`; la rama `exp/` tiene `SPIKE.md` con la pregunta, el criterio, el comando y su salida; la respuesta te llega con un número medido |
 
-`setup-repo` corre solo cuando la escribís: Claude no la dispara por su cuenta. `review-branch` la dispara Claude cuando una rama está lista para mergear, y `merge-branch` cuando ya está aprobada; también se las podés pedir ("revisá esta rama", "mergeá esta rama"). `merge-branch` nunca publica sin tu sí. `write-handoff` la dispara Claude cuando decís que cortás o que querés una sesión nueva, o cuando pedís un traspaso.
+`setup-repo` corre solo cuando la escribís: Claude no la dispara por su cuenta. `review-branch` la dispara Claude cuando una rama está lista para mergear, y `merge-branch` cuando ya está aprobada; también se las podés pedir ("revisá esta rama", "mergeá esta rama"). `merge-branch` nunca publica sin tu sí. `write-handoff` la dispara Claude cuando decís que cortás o que querés una sesión nueva, o cuando pedís un traspaso. `run-spike` la dispara Claude cuando una pregunta de diseño necesita un experimento para responderse, o cuando le pedís que pruebe algo.
 
 ## Qué instala `setup-repo`
 
@@ -159,6 +164,9 @@ skills/
   write-handoff/
     SKILL.md            los pasos
     traspaso.sh         dónde va HANDOFF.md, hace que git lo ignore y junta los datos del momento
+  run-spike/
+    SKILL.md            los pasos
+    spike.sh            abre un spike en su carpeta y su rama, lo commitea, lo cierra y los lista
 tests/                  pruebas de comportamiento de los hooks y los scripts
 ```
 

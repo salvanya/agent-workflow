@@ -5,14 +5,14 @@
   },
   "metadata": {
     "description": "Marketplace del plugin agent-workflow.",
-    "version": "0.9.0"
+    "version": "0.10.0"
   },
   "plugins": [
     {
       "name": "agent-workflow",
       "source": "./",
-      "description": "How we build software with AI agents: repository setup, workflow, code review, merging and session handoff.",
-      "version": "0.9.0",
+      "description": "How we build software with AI agents: repository setup, workflow, code review, merging, session handoff and spikes.",
+      "version": "0.10.0",
       "category": "workflow"
     }
   ]
