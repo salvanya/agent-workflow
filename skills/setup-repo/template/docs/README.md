@@ -21,6 +21,7 @@ Lista dónde está cada cosa; no la resume. Se actualiza en el mismo trabajo al 
 | Glosario | Términos del dominio |
 | Pasos | Qué se construye, en orden, con sus criterios de aceptación (`CA-xx`) |
 | Supuestos | Lo que se dio por cierto sin confirmar |
+| Preguntas abiertas | Lo que falta responder para poder escribir un paso o un criterio |
 | Historial | Versiones de la especificación |
 
 ## Carpetas del código
