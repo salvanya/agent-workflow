@@ -2,7 +2,7 @@
 
 > 🇪🇸 **¿Preferís leerlo en español?** La versión en español está más abajo: [ir a la versión en español](#versión-en-español).
 
-A Claude Code plugin with our way of building software with AI agents: how to set up a repository and how to work in it.
+A Claude Code plugin with our way of building software with AI agents: how to set up a repository, how to work in it and how to review the work before merging.
 
 ## Installation
 
@@ -22,8 +22,9 @@ claude --plugin-dir "<path to this folder>"
 | Skill | What it does | When to use it | It is working if |
 |---|---|---|---|
 | `/agent-workflow:setup-repo` | Installs the methodology in a repository: it looks first, asks everything in one round, then copies what is missing and merges what is already there | Once per repository, new or existing. Not to update a repository that already has it: that is not covered yet | Nothing is written before you answer its questions, no file you already had loses a line, and its verification ends with `0 FAIL` |
+| `agent-workflow:review-branch` | Reviews the commits of the current branch before merging. One subagent checks the code (bugs, security, the rules in `CLAUDE.md`), another checks it against the step's acceptance criteria and its scope, and a third tries to refute each finding. Records the verdict, approved or rejected, for that exact commit | When the work on a branch is done, before merging it. Not for a GitHub pull request by number, a single file or a security audit of the whole repository | Each finding comes with its file, line and evidence; a branch with failing checks is not reviewed; after a new commit the previous verdict no longer counts |
 
-`setup-repo` runs only when you type it: Claude does not start it on its own.
+`setup-repo` runs only when you type it: Claude does not start it on its own. Claude starts `review-branch` when a branch is ready to merge, and you can also ask for it ("review this branch").
 
 ## What `setup-repo` installs
 
@@ -55,6 +56,13 @@ skills/
     copiar.sh           lists what is missing and copies without overwriting
     verificar.sh        checks an installation
     template/           files copied into the target repository
+  review-branch/
+    SKILL.md            the steps
+    revision.sh         what a review covers and the verdict of each commit
+    hallazgos.md        severity and format of a finding, read by the subagents
+    revisor-codigo.md   instructions for the code reviewer
+    revisor-pedido.md   instructions for the criteria and scope reviewer
+    validador.md        instructions for the subagent that checks each finding
 tests/                  behavior tests for the hooks and scripts
 ```
 
@@ -94,8 +102,9 @@ claude --plugin-dir "<ruta a esta carpeta>"
 | Skill | Qué hace | Cuándo se usa | Está funcionando si |
 |---|---|---|---|
 | `/agent-workflow:setup-repo` | Instala la metodología en un repo: primero mira, pregunta todo en una sola ronda y después copia lo que falta y combina lo que ya existe | Una vez por repo, nuevo o existente. No sirve para actualizar un repo que ya la tiene: eso todavía no está cubierto | No se escribe nada antes de que respondas sus preguntas, ningún archivo que ya tenías pierde una línea y su verificación termina con `0 FAIL` |
+| `agent-workflow:review-branch` | Revisa los commits de la rama actual antes de mergear. Un subagente revisa el código (errores, seguridad, las reglas de `CLAUDE.md`), otro lo compara con los criterios de aceptación del paso y su alcance, y un tercero intenta refutar cada hallazgo. Registra el veredicto, aprobada o rechazada, para ese commit exacto | Cuando el trabajo de una rama está terminado, antes de mergearla. No para un pull request de GitHub por número, un solo archivo o una auditoría de seguridad de todo el repo | Cada hallazgo trae su archivo, su línea y su evidencia; una rama con chequeos en rojo no se revisa; después de un commit nuevo, el veredicto anterior deja de valer |
 
-`setup-repo` corre solo cuando la escribís: Claude no la dispara por su cuenta.
+`setup-repo` corre solo cuando la escribís: Claude no la dispara por su cuenta. `review-branch` la dispara Claude cuando una rama está lista para mergear, y también se la podés pedir ("revisá esta rama").
 
 ## Qué instala `setup-repo`
 
@@ -127,6 +136,13 @@ skills/
     copiar.sh           lista lo que falta y copia sin pisar
     verificar.sh        comprueba una instalación
     template/           archivos que se copian al repo destino
+  review-branch/
+    SKILL.md            los pasos
+    revision.sh         qué cubre una revisión y el veredicto de cada commit
+    hallazgos.md        gravedad y formato de un hallazgo, lo leen los subagentes
+    revisor-codigo.md   instrucciones del revisor del código
+    revisor-pedido.md   instrucciones del revisor de criterios y alcance
+    validador.md        instrucciones del subagente que comprueba cada hallazgo
 tests/                  pruebas de comportamiento de los hooks y los scripts
 ```
 
