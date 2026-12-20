@@ -2,7 +2,7 @@
 
 > 🇪🇸 **¿Preferís leerlo en español?** La versión en español está más abajo: [ir a la versión en español](#versión-en-español).
 
-A Claude Code plugin with our way of building software with AI agents: how to set up a repository, how to work in it, how to review the work and how to merge it.
+A Claude Code plugin with our way of building software with AI agents: how to set up a repository, how to work in it, how to review the work, how to merge it and how to hand unfinished work over to the next session.
 
 ## Installation
 
@@ -24,8 +24,9 @@ claude --plugin-dir "<path to this folder>"
 | `/agent-workflow:setup-repo` | Installs the methodology in a repository: it looks first, asks everything in one round, then copies what is missing and merges what is already there | Once per repository, new or existing. Not to update a repository that already has it: that is not covered yet | Nothing is written before you answer its questions, no file you already had loses a line, and its verification ends with `0 FAIL` |
 | `agent-workflow:review-branch` | Reviews the commits of the current branch before merging. One subagent checks the code (bugs, security, the rules in `CLAUDE.md`), another checks it against the step's acceptance criteria and its scope, and a third tries to refute each finding. Records the verdict, approved or rejected, for that exact commit | When the work on a branch is done, before merging it. Not for a GitHub pull request by number, a single file or a security audit of the whole repository | Each finding comes with its file, line and evidence; a branch with failing checks is not reviewed; after a new commit the previous verdict no longer counts |
 | `agent-workflow:merge-branch` | Takes a reviewed branch into the main branch without a pull request. It brings the main branch into it if it moved, updates `docs/estado.md`, runs the checks on that result and asks you one yes-or-no question. With your yes it pushes, moves the main branch to that same commit and deletes the local branch | When a branch is finished and reviewed. Not to open or merge a GitHub pull request, or to merge one work branch into another | Nothing is pushed and the main branch does not move before your yes; a branch without an approved review, or changed after it, is not merged; what lands on the main branch is the commit you were shown |
+| `agent-workflow:write-handoff` | Writes `HANDOFF.md` at the root of the project so a new session can pick up unfinished work: the goal, what works and what is broken (checked at that moment, not remembered), what was tried and why it failed, the next steps and what you asked not to do. Decisions, shortcuts and discarded approaches go to `docs/` first; the handoff only names them. Git ignores the file | When you stop in the middle of something and will continue later or in a fresh session, or when a long session keeps retrying the same failed fix. Not for the final report of finished work | `git status` does not list the file; a new session that reads only that file does not retry what already failed, and tells you what it understood before changing anything |
 
-`setup-repo` runs only when you type it: Claude does not start it on its own. Claude starts `review-branch` when a branch is ready to merge and `merge-branch` once it is approved, and you can also ask for them ("review this branch", "merge this branch"). `merge-branch` never publishes without your yes.
+`setup-repo` runs only when you type it: Claude does not start it on its own. Claude starts `review-branch` when a branch is ready to merge and `merge-branch` once it is approved, and you can also ask for them ("review this branch", "merge this branch"). `merge-branch` never publishes without your yes. Claude starts `write-handoff` when you say you are stopping or want a fresh session, or when you ask for a handoff.
 
 ## What `setup-repo` installs
 
@@ -33,7 +34,7 @@ The template lives in [skills/setup-repo/template/](skills/setup-repo/template/)
 
 - **`CLAUDE.md`** (stored as `CLAUDE.md.template`): the project rules. It covers the source of truth, project status, decisions, session start, how to write in `docs/`, how to work (announcing the size of the task, checking the real code before acting, questions, when to stop, root causes, checking what subagents report, turning repeated corrections into rules), git, working alongside `superpowers` and verification with evidence (PASS, FAIL or NOT RUN; anything opened during the work ends confirmed, ruled out with a reason, or pending). Its list of commands includes `check-docs.sh`.
 - **`docs/`**: the documentation map (`README.md`); a specification skeleton (`especificacion.md`) with a domain glossary and acceptance criteria `CA-xx`; the project status (`estado.md`, with what was discarded and shortcuts `A-xx`); and the technical decisions (`decisiones.md`, `DEC-xx`), only for those that are hard to reverse, surprising without context and the result of a real trade-off.
-- **`.claude/hooks/session-start.sh`**: when a session starts, resumes or is cleared, it runs `git fetch origin` and puts into the context the branch, how far behind `origin/main` it is, uncommitted changes, worktrees, signs of another session and an index of the work: the steps in progress from `estado.md` and the last five decisions still in force. After compaction it prints only that index, with no fetch. It never pulls, and it keeps its output under Claude Code's 10,000-character limit for hooks.
+- **`.claude/hooks/session-start.sh`**: when a session starts, resumes or is cleared, it runs `git fetch origin` and puts into the context the branch, how far behind `origin/main` it is, uncommitted changes, worktrees, signs of another session and an index of the work: the steps in progress from `estado.md` and the last five decisions still in force. If a `HANDOFF.md` is waiting at the root, it says so. After compaction it prints only that index, with no fetch. It never pulls, and it keeps its output under Claude Code's 10,000-character limit for hooks.
 - **`.claude/hooks/guard-git.sh`**: blocks `git commit` on `main`, except to finish a merge with conflicts. On any branch, it blocks skipping the project's git hooks: `--no-verify` (and `-n` on commit) and setting `core.hooksPath`. It runs only for git commands and fails closed: if the script is missing or hangs, git commands are blocked instead of let through (needs Claude Code 2.1.295 or later).
 - **`.claude/settings.json`**: denies `git push --force`, `git branch -D` and reading `.env` files (including `.env.example`) and `~/.ssh`; makes Claude Code ask the person before `git reset --hard`, `git clean`, `git checkout -- <path>` and `git restore`, which discard uncommitted work; registers the hooks and enables the `superpowers` plugin.
 - **`.claude/agent-workflow/check-docs.sh`**: a command that `CLAUDE.md` lists among the checks to run before calling a task done. It fails when the index in `docs/README.md` no longer matches the files of `docs/`, the sections of the specification or the top-level folders of the code, and when a row of `estado.md` or `decisiones.md` lacks its code or its date. Each message says where the problem is and what to write.
@@ -67,6 +68,9 @@ skills/
   merge-branch/
     SKILL.md            the steps
     merge.sh            checks that a branch can go into the main branch and takes it there
+  write-handoff/
+    SKILL.md            the steps
+    traspaso.sh         where HANDOFF.md goes, makes git ignore it, and the facts of the moment
 tests/                  behavior tests for the hooks and scripts
 ```
 
@@ -86,7 +90,7 @@ The tests are bash scripts: `bash tests/<name>.test.sh` (on Windows, from Git Ba
 
 # Versión en español
 
-Plugin de Claude Code con nuestra forma de desarrollar software con agentes: cómo se prepara un repo, cómo se trabaja en él, cómo se revisa el trabajo y cómo se mergea.
+Plugin de Claude Code con nuestra forma de desarrollar software con agentes: cómo se prepara un repo, cómo se trabaja en él, cómo se revisa el trabajo, cómo se mergea y cómo se le pasa un trabajo a medias a la sesión siguiente.
 
 ## Instalación
 
@@ -108,8 +112,9 @@ claude --plugin-dir "<ruta a esta carpeta>"
 | `/agent-workflow:setup-repo` | Instala la metodología en un repo: primero mira, pregunta todo en una sola ronda y después copia lo que falta y combina lo que ya existe | Una vez por repo, nuevo o existente. No sirve para actualizar un repo que ya la tiene: eso todavía no está cubierto | No se escribe nada antes de que respondas sus preguntas, ningún archivo que ya tenías pierde una línea y su verificación termina con `0 FAIL` |
 | `agent-workflow:review-branch` | Revisa los commits de la rama actual antes de mergear. Un subagente revisa el código (errores, seguridad, las reglas de `CLAUDE.md`), otro lo compara con los criterios de aceptación del paso y su alcance, y un tercero intenta refutar cada hallazgo. Registra el veredicto, aprobada o rechazada, para ese commit exacto | Cuando el trabajo de una rama está terminado, antes de mergearla. No para un pull request de GitHub por número, un solo archivo o una auditoría de seguridad de todo el repo | Cada hallazgo trae su archivo, su línea y su evidencia; una rama con chequeos en rojo no se revisa; después de un commit nuevo, el veredicto anterior deja de valer |
 | `agent-workflow:merge-branch` | Lleva una rama revisada a la rama principal, sin pull request. Le trae la rama principal si avanzó, actualiza `docs/estado.md`, corre los chequeos sobre ese resultado y te hace una sola pregunta de sí o no. Con tu sí hace push, mueve la rama principal a ese mismo commit y borra la rama local | Cuando una rama está terminada y revisada. No para abrir o mergear un pull request de GitHub, ni para mergear una rama de trabajo en otra | No se publica nada ni se mueve la rama principal antes de tu sí; una rama sin revisión aprobada, o que cambió después, no se mergea; lo que llega a la rama principal es el commit que se te mostró |
+| `agent-workflow:write-handoff` | Escribe `HANDOFF.md` en la raíz del proyecto para que una sesión nueva retome un trabajo a medias: el objetivo, qué anda y qué está roto (comprobado en ese momento, no recordado), qué se intentó y por qué falló, los próximos pasos y lo que pediste que no se haga. Las decisiones, los atajos y lo descartado van antes a `docs/`; el traspaso solo los nombra. Git ignora el archivo | Cuando cortás un trabajo por la mitad y vas a seguir después o en una sesión nueva, o cuando una sesión larga insiste con el mismo arreglo que ya falló. No para el reporte final de un trabajo terminado | `git status` no lista el archivo; una sesión nueva que lee solo ese archivo no repite lo que ya falló y te cuenta qué entendió antes de cambiar nada |
 
-`setup-repo` corre solo cuando la escribís: Claude no la dispara por su cuenta. `review-branch` la dispara Claude cuando una rama está lista para mergear, y `merge-branch` cuando ya está aprobada; también se las podés pedir ("revisá esta rama", "mergeá esta rama"). `merge-branch` nunca publica sin tu sí.
+`setup-repo` corre solo cuando la escribís: Claude no la dispara por su cuenta. `review-branch` la dispara Claude cuando una rama está lista para mergear, y `merge-branch` cuando ya está aprobada; también se las podés pedir ("revisá esta rama", "mergeá esta rama"). `merge-branch` nunca publica sin tu sí. `write-handoff` la dispara Claude cuando decís que cortás o que querés una sesión nueva, o cuando pedís un traspaso.
 
 ## Qué instala `setup-repo`
 
@@ -117,7 +122,7 @@ La plantilla está en [skills/setup-repo/template/](skills/setup-repo/template/)
 
 - **`CLAUDE.md`** (guardado como `CLAUDE.md.template`): las reglas del proyecto. Cubre la fuente de verdad, el estado, las decisiones, el inicio de sesión, cómo se escribe en `docs/`, cómo trabajar (anunciar el tamaño del trabajo, mirar el código real antes de actuar, preguntar, cuándo frenar, causa raíz, verificar lo que reporta un subagente, convertir en regla lo que se corrige dos veces), git, la convivencia con `superpowers` y la verificación con evidencia (PASS, FAIL o NO CORRIDO; lo que se abre durante el trabajo termina confirmado, descartado con su razón o pendiente). Su lista de comandos incluye `check-docs.sh`.
 - **`docs/`**: el mapa de la documentación (`README.md`); un esqueleto de especificación (`especificacion.md`) con glosario del dominio y criterios de aceptación `CA-xx`; el estado del proyecto (`estado.md`, con lo descartado y los atajos `A-xx`); y las decisiones técnicas (`decisiones.md`, `DEC-xx`), solo las difíciles de revertir, sorprendentes sin contexto y con alternativas reales.
-- **`.claude/hooks/session-start.sh`**: al abrir, retomar o limpiar la sesión hace `git fetch origin` y deja en el contexto la rama, el atraso respecto de `origin/main`, los cambios sin commitear, los worktrees, las señales de otra sesión y un índice del trabajo: los pasos en curso de `estado.md` y las últimas cinco decisiones vigentes. Después de una compactación imprime solo ese índice, sin fetch. Nunca hace pull, y mantiene su salida dentro del límite de 10.000 caracteres que Claude Code les pone a los hooks.
+- **`.claude/hooks/session-start.sh`**: al abrir, retomar o limpiar la sesión hace `git fetch origin` y deja en el contexto la rama, el atraso respecto de `origin/main`, los cambios sin commitear, los worktrees, las señales de otra sesión y un índice del trabajo: los pasos en curso de `estado.md` y las últimas cinco decisiones vigentes. Si hay un `HANDOFF.md` esperando en la raíz, lo avisa. Después de una compactación imprime solo ese índice, sin fetch. Nunca hace pull, y mantiene su salida dentro del límite de 10.000 caracteres que Claude Code les pone a los hooks.
 - **`.claude/hooks/guard-git.sh`**: bloquea `git commit` en `main`, salvo para terminar un merge con conflictos. En cualquier rama, bloquea saltearse los hooks de git del proyecto: `--no-verify` (y `-n` en commit) y cambiar `core.hooksPath`. Corre solo con comandos de git y falla cerrado: si el script falta o se cuelga, los comandos de git se bloquean en vez de pasar (requiere Claude Code 2.1.295 o posterior).
 - **`.claude/settings.json`**: deniega `git push --force`, `git branch -D` y leer los `.env` (también `.env.example`) y `~/.ssh`; hace que Claude Code le pida confirmación a la persona antes de `git reset --hard`, `git clean`, `git checkout -- <ruta>` y `git restore`, que descartan trabajo sin commitear; registra los hooks y activa el plugin `superpowers`.
 - **`.claude/agent-workflow/check-docs.sh`**: un comando que `CLAUDE.md` lista entre los chequeos que se corren antes de dar un trabajo por terminado. Falla cuando el índice de `docs/README.md` ya no coincide con los archivos de `docs/`, las secciones de la especificación o las carpetas de primer nivel del código, y cuando una fila de `estado.md` o de `decisiones.md` no tiene su código o su fecha. Cada mensaje dice dónde está el problema y qué escribir.
@@ -151,6 +156,9 @@ skills/
   merge-branch/
     SKILL.md            los pasos
     merge.sh            comprueba que una rama pueda entrar a la rama principal y la lleva
+  write-handoff/
+    SKILL.md            los pasos
+    traspaso.sh         dónde va HANDOFF.md, hace que git lo ignore y junta los datos del momento
 tests/                  pruebas de comportamiento de los hooks y los scripts
 ```
 

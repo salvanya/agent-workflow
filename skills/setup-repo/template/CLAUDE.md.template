@@ -33,7 +33,7 @@
 Después del primer mensaje, y una vez leídas estas reglas y el contexto del proyecto:
 
 1. **Actualizar.** El hook de `SessionStart` ya corrió `git fetch origin` y dejó el estado del clon, los pasos en curso y las últimas decisiones. Si avisa que el fetch falló, o no dejó nada, corré el fetch a mano. En `main` y sin cambios sin commitear, `git pull --ff-only`; si no, no se hace pull: alcanza con avisar cuánto se atrasó respecto de `origin/main`.
-2. **Informar.** Contar lo que cambió y es relevante para el pedido: los commits que llegaron y lo que diga `docs/estado.md` sobre el área. Si no llegó nada relevante, alcanza con una línea.
+2. **Informar.** Contar lo que cambió y es relevante para el pedido: los commits que llegaron y lo que diga `docs/estado.md` sobre el área. Si no llegó nada relevante, alcanza con una línea. Si el hook avisa de un traspaso sin retomar (`HANDOFF.md`, que git ignora), leelo antes de seguir: dice qué comprobar y qué confirmar con la persona.
 3. **Elegir dónde trabajar.**
    - Consulta, sin modificar nada: ni rama ni worktree.
    - Trabajo, sin señales de otra sesión: rama nueva.

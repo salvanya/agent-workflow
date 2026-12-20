@@ -11,6 +11,9 @@
 #   the index is cut at LIMIT and says so.
 # - Limits: the index is the "en curso" rows of the Pasos table in docs/estado.md and the last
 #   5 rows of docs/decisiones.md that are not "superada". It finds the columns by their header.
+# - Handoff: if HANDOFF.md is at the root, it says so and shows the file's "Escrito el" line, cut
+#   at 200 characters. Nothing else of the file is printed: the agent reads it, the hook does not
+#   inject it. Not with --indice.
 # - Turn off: remove its entries from hooks.SessionStart in .claude/settings.json.
 
 MAIN=main
@@ -94,6 +97,16 @@ index() {
   fi
 }
 
+# A handoff left by an earlier session and not picked up yet.
+handoff() {
+  local root line
+  root=$(git rev-parse --show-toplevel 2>/dev/null) || return 0
+  [ -f "$root/HANDOFF.md" ] || return 0
+  line=$(tr -d '\r' < "$root/HANDOFF.md" | grep -m1 '^Escrito el ')
+  line=${line:0:200}
+  emit "Hay un traspaso sin retomar: HANDOFF.md. ${line:+$line }Leerlo antes de trabajar y comprobar que siga siendo cierto (ver CLAUDE.md, Inicio de sesión)."
+}
+
 finish() {
   printf '%s' "$out"
   if [ "$dropped" -gt 0 ]; then
@@ -141,5 +154,6 @@ if [ ${#signals[@]} -gt 0 ]; then
   emit "Posibles señales de otra sesión: $joined. Para trabajar, usar un worktree nuevo con su rama (ver CLAUDE.md, Inicio de sesión)."
 fi
 
+handoff
 index
 finish

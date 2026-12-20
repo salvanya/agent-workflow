@@ -123,5 +123,25 @@ has "una salida larga avisa que el índice está recortado" "$out" "recortado"
 has "una salida larga conserva el estado del clon" "$out" "Sin remoto origin"
 has "una salida larga conserva las primeras filas" "$out" "Paso 1: x"
 
+# --- Un traspaso sin retomar (HANDOFF.md en la raíz) ---
+out=$(run "$TMP/pasos")
+hasnt "sin HANDOFF.md, no habla de traspasos" "$out" "traspaso"
+printf '# Traspaso: lector de QR\n\nEscrito el 2026-12-19 18:05 en la rama `feat/qr`, commit `abc1234`.\n\n## Objetivo\n' > "$TMP/pasos/HANDOFF.md"
+out=$(run "$TMP/pasos")
+has "con HANDOFF.md, avisa que hay un traspaso sin retomar" "$out" "Hay un traspaso sin retomar: HANDOFF.md."
+has "y muestra cuándo y dónde se escribió" "$out" 'Escrito el 2026-12-19 18:05 en la rama `feat/qr`, commit `abc1234`.'
+has "y manda a leerlo antes de trabajar" "$out" "Leerlo antes de trabajar"
+out=$(run "$TMP/pasos" --indice)
+hasnt "con --indice, no repite el aviso del traspaso" "$out" "traspaso"
+echo "notas sueltas" > "$TMP/pasos/HANDOFF.md"
+out=$(run "$TMP/pasos")
+has "un HANDOFF.md sin encabezado se avisa igual" "$out" "Hay un traspaso sin retomar: HANDOFF.md."
+hasnt "y no copia su contenido" "$out" "notas sueltas"
+printf 'Escrito el 2026-12-19 %s fin\n' "$relleno$relleno" > "$TMP/pasos/HANDOFF.md"
+out=$(run "$TMP/pasos")
+has "un encabezado largo se muestra" "$out" "Escrito el 2026-12-19"
+hasnt "pero cortado" "$out" " fin"
+rm "$TMP/pasos/HANDOFF.md"
+
 echo
 if [ "$fails" -eq 0 ]; then echo "Todo bien."; else echo "$fails pruebas fallaron."; exit 1; fi
