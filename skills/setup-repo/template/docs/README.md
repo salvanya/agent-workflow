@@ -9,6 +9,7 @@ Lista dónde está cada cosa; no la resume. Se actualiza en el mismo trabajo al 
 | `especificacion.md` | Fuente de verdad: qué construir y en qué orden |
 | `estado.md` | Dónde quedó cada paso, experimentos, lo descartado y atajos (`A-xx`) |
 | `decisiones.md` | Decisiones técnicas (`DEC-xx`) |
+| `runbooks/` | Procesos que se repiten (sacar una versión, desplegar), escritos paso a paso; se crea al escribir el primero. Antes de hacer uno, se sigue su runbook |
 | `superpowers/specs/`, `superpowers/plans/` | Diseños y planes que escribe superpowers; se crean al usarlo. El diseño aprobado actualiza la especificación; si se contradicen, manda la especificación |
 
 ## Secciones de la especificación
