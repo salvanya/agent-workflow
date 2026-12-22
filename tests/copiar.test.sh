@@ -23,7 +23,7 @@ run() {  # run <repo> [argumentos...]
 }
 line() { printf '%s\n' "$1" | grep -F -- "$2" | head -1; }
 
-DESTINOS="CLAUDE.md .claude/settings.json .claude/hooks/session-start.sh .claude/hooks/guard-git.sh
+DESTINOS="CLAUDE.md .claude/settings.json .claude/hooks/session-start.sh .claude/hooks/guard-git.sh .claude/hooks/test-reminder.sh
 .claude/agent-workflow/check-docs.sh .claude/agent-workflow/version .claude/agent-workflow/CLAUDE.md.base
 .gitattributes .gitignore docs/README.md docs/especificacion.md docs/estado.md docs/decisiones.md"
 
@@ -46,6 +46,7 @@ same "CLAUDE.md es la plantilla" "$TMP/vacio/CLAUDE.md" "$TEMPLATE/CLAUDE.md.tem
 same "la copia base es la plantilla" "$TMP/vacio/.claude/agent-workflow/CLAUDE.md.base" "$TEMPLATE/CLAUDE.md.template"
 same "settings.json es el de la plantilla" "$TMP/vacio/.claude/settings.json" "$TEMPLATE/.claude/settings.json"
 same "el hook se copia byte a byte (finales LF)" "$TMP/vacio/.claude/hooks/guard-git.sh" "$TEMPLATE/.claude/hooks/guard-git.sh"
+same "y el que recuerda el test también" "$TMP/vacio/.claude/hooks/test-reminder.sh" "$TEMPLATE/.claude/hooks/test-reminder.sh"
 [ ! -e "$TMP/vacio/CLAUDE.md.template" ] && ok "no deja CLAUDE.md.template en el repo" || bad "dejó CLAUDE.md.template"
 
 # --- Ya instalado ---

@@ -35,6 +35,7 @@ pairs="CLAUDE.md|CLAUDE.md.template
 .claude/settings.json|.claude/settings.json
 .claude/hooks/session-start.sh|.claude/hooks/session-start.sh
 .claude/hooks/guard-git.sh|.claude/hooks/guard-git.sh
+.claude/hooks/test-reminder.sh|.claude/hooks/test-reminder.sh
 .claude/agent-workflow/check-docs.sh|.claude/agent-workflow/check-docs.sh
 .claude/agent-workflow/CLAUDE.md.base|CLAUDE.md.template
 .gitattributes|.gitattributes

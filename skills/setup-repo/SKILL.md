@@ -26,7 +26,7 @@ Instala la plantilla de `${CLAUDE_SKILL_DIR}/template/` en el repo donde se invo
 |---|---|
 | `CLAUDE.md.template` | `CLAUDE.md`, y una copia sin tocar en `.claude/agent-workflow/CLAUDE.md.base` |
 | `.claude/settings.json` | `.claude/settings.json` |
-| `.claude/hooks/session-start.sh`, `guard-git.sh` | `.claude/hooks/` |
+| `.claude/hooks/session-start.sh`, `guard-git.sh`, `test-reminder.sh` | `.claude/hooks/` |
 | `.claude/agent-workflow/check-docs.sh`, `version` | `.claude/agent-workflow/` |
 | `.gitattributes`, `.gitignore` | raíz |
 | `docs/README.md`, `especificacion.md`, `estado.md`, `decisiones.md` | `docs/` |
@@ -80,7 +80,7 @@ Terminado cuando la última corrida no tiene `FAIL` sin explicar y su salida est
 1. **Commit.** Mostrar las rutas y el mensaje, y esperar la aprobación: es una pregunta de sí o no, sin recomendada, y puede ir en el mismo mensaje que la salida de `verificar.sh`. Se commitea por ruta, para no arrastrar otros cambios:
 
    ```bash
-   rutas=(CLAUDE.md .claude/settings.json .claude/hooks/session-start.sh .claude/hooks/guard-git.sh .claude/agent-workflow .gitattributes .gitignore docs/README.md docs/especificacion.md docs/estado.md docs/decisiones.md)
+   rutas=(CLAUDE.md .claude/settings.json .claude/hooks/session-start.sh .claude/hooks/guard-git.sh .claude/hooks/test-reminder.sh .claude/agent-workflow .gitattributes .gitignore docs/README.md docs/especificacion.md docs/estado.md docs/decisiones.md)
    git add -- "${rutas[@]}"
    git commit -m "chore: Agrega metodología agent-workflow" \
      -m "Instala la plantilla de agent-workflow <versión>: reglas en CLAUDE.md, documentación compartida en docs/, y guardas de git y permisos en .claude/." \
@@ -96,6 +96,7 @@ Terminado cuando la última corrida no tiene `FAIL` sin explicar y su salida est
    - Mientras el clon esté en `chore/agent-workflow`, el hook de inicio lo muestra como señal de otra sesión; deja de hacerlo después del merge a la rama principal, que sigue la sección "Git" del `CLAUDE.md` instalado. Si una sección con el mismo título se dejó como estaba, o una regla se agregó sin una parte: decir qué reglas de la plantilla no quedaron y que las secciones nuevas y los hooks las siguen nombrando y aplicando, porque no se adaptan; si la sección es "Git", cómo se mergea lo decide el equipo.
    - Si `copiar.sh` informó `.gitattributes` como `copiado` y el repo ya tenía commits: los finales de línea de lo ya commiteado no cambian solos. Para normalizarlos, el usuario corre `git add --renormalize .` con el árbol de trabajo limpio (ese comando también prepara los cambios sin commitear), revisa `git status --short` y commitea ese cambio solo. Los avisos "LF will be replaced by CRLF" de git son informativos.
    - `guard-git.sh` falla cerrado (si el script falta o se cuelga, los comandos de git se bloquean) desde Claude Code 2.1.295. Mostrar `claude --version`; si es anterior, decir que ahí un hook roto deja pasar los comandos.
+   - `test-reminder.sh` recuerda que el test va primero cuando se edita código en una rama que todavía no tiene ningún test cambiado. No bloquea, y avisa una vez por sesión y rama. Para apagarlo se quita su entrada de `hooks.PreToolUse` en `.claude/settings.json`.
    - Qué secciones de `docs/especificacion.md` quedan por escribir y, si ya tenía pasos, que todavía no tienen criterios `CA-xx`.
 3. **Recomendaciones.** Leer [recomendaciones.md](recomendaciones.md) y mostrar las que apliquen a este repo. No se instala nada.
 4. **Reporte.** Qué se copió, qué se combinó, las decisiones tomadas con su motivo, los datos que quedaron (por completar) y lo que quedó sin verificar.

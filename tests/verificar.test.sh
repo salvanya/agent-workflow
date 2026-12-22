@@ -50,6 +50,7 @@ install() {
 install "$TMP/bien"
 run "$TMP/bien"
 passes "una instalación correcta pasa"
+has "prueba el hook que recuerda el test" "$out" "PASS        test-reminder.sh avisa sin bloquear"
 hasnt "sin ninguna línea FAIL" "$out" "FAIL  "
 has "termina con el resumen" "$out" "0 FAIL"
 has "informa la rama principal que usan los hooks" "$out" "main"
@@ -82,6 +83,24 @@ run "$TMP/falta-hook"
 rejects "si falta un script, falla"
 has "nombra el script que falta" "$out" "check-docs.sh"
 
+install "$TMP/falta-recordatorio"
+rm "$TMP/falta-recordatorio/.claude/hooks/test-reminder.sh"
+run "$TMP/falta-recordatorio"
+rejects "si falta el hook que recuerda el test, falla"
+has "y lo nombra" "$out" "test-reminder.sh: no existe"
+
+install "$TMP/recordatorio-bloquea"
+printf '#!/usr/bin/env bash\nMAIN=main\ncat >/dev/null\nexit 2\n' > "$TMP/recordatorio-bloquea/.claude/hooks/test-reminder.sh"
+run "$TMP/recordatorio-bloquea"
+rejects "un recordatorio que bloquea la edición, falla"
+has "dice qué esperaba del recordatorio" "$(line "$out" "FAIL        test-reminder")" "test-reminder.sh"
+
+install "$TMP/recordatorio-otra-rama"
+sed -i 's/^MAIN=main$/MAIN=master/' "$TMP/recordatorio-otra-rama/.claude/hooks/test-reminder.sh"
+run "$TMP/recordatorio-otra-rama"
+rejects "el recordatorio con otra rama principal que los demás hooks, falla"
+has "muestra la rama de cada hook" "$out" "test-reminder.sh: master"
+
 install "$TMP/guarda-rota"
 printf '#!/usr/bin/env bash\nMAIN=main\nexit 0\n' > "$TMP/guarda-rota/.claude/hooks/guard-git.sh"
 run "$TMP/guarda-rota"
@@ -91,13 +110,13 @@ has "dice qué esperaba de la guarda" "$(line "$out" "FAIL")" "guard-git"
 install "$TMP/main-distinto"
 sed -i 's/^MAIN=main$/MAIN=master/' "$TMP/main-distinto/.claude/hooks/guard-git.sh"
 run "$TMP/main-distinto"
-rejects "los dos hooks con distinta rama principal, falla"
+rejects "dos hooks con distinta rama principal, falla"
 has "muestra las dos ramas" "$out" "master"
 
 install "$TMP/master"
 sed -i 's/^MAIN=main$/MAIN=master/' "$TMP/master"/.claude/hooks/*.sh
 run "$TMP/master"
-passes "con otra rama principal en los dos hooks, pasa"
+passes "con otra rama principal en los tres hooks, pasa"
 has "informa esa rama" "$out" "master"
 
 # --- settings.json ---

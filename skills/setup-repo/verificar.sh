@@ -6,7 +6,8 @@
 # - Exit: 0 when no check fails, 1 otherwise. One line per check: PASS, FAIL or NO CORRIDO
 #   (the check could not run here), then the detail of each failure and a summary line.
 # - Writes: nothing in the repo. It creates two empty git repos in a temporary folder to see
-#   what guard-git.sh answers on the main branch and on another one, and deletes them.
+#   what guard-git.sh answers on the main branch and on another one, and what
+#   test-reminder.sh answers to an edit of a code file, and deletes them.
 # - "Nothing was lost" compares with HEAD: for each file the repo already had there, every
 #   non-blank line must still be in the file (for settings.json, every key and string).
 # - Limits: once the installation is committed, HEAD is the installation and that comparison
@@ -24,7 +25,7 @@ PASS() { echo "PASS        $1"; npass=$((npass + 1)); }
 FAIL() { echo "FAIL        $1"; detail "${2:-}"; nfail=$((nfail + 1)); }
 SKIP() { echo "NO CORRIDO  $1"; nskip=$((nskip + 1)); }
 
-SCRIPTS=".claude/hooks/session-start.sh .claude/hooks/guard-git.sh .claude/agent-workflow/check-docs.sh"
+SCRIPTS=".claude/hooks/session-start.sh .claude/hooks/guard-git.sh .claude/hooks/test-reminder.sh .claude/agent-workflow/check-docs.sh"
 
 # The keys and strings of a JSON text, one per line, as they are written.
 tokens() { tr -d '\r' | grep -oE '"([^"\\]|\\.)*"' | LC_ALL=C sort -u; }
@@ -51,7 +52,7 @@ for f in $SCRIPTS; do
   # Count the carriage returns with tr: on Windows, grep drops them before matching.
   [ "$(tr -cd '\r' < "$f" | wc -c)" -gt 0 ] && crlf+="$f"$'\n'
 done
-if [ -z "$found" ]; then PASS "Los tres scripts existen y bash los puede leer"
+if [ -z "$found" ]; then PASS "Los cuatro scripts existen y bash los puede leer"
 else FAIL "Falta un script o tiene un error de sintaxis" "$found"; fi
 if [ -z "$crlf" ]; then PASS "Los scripts tienen finales de línea LF"
 else FAIL "Scripts con finales de línea CRLF (bash falla en Windows): convertirlos a LF" "$crlf"; fi
@@ -90,8 +91,9 @@ fi
 main_of() { [ -f "$1" ] && sed -n 's/^MAIN=//p' "$1" | head -1; }
 m1=$(main_of .claude/hooks/session-start.sh)
 m2=$(main_of .claude/hooks/guard-git.sh)
-if [ -n "$m1" ] && [ "$m1" = "$m2" ]; then PASS "Los dos hooks usan la misma rama principal: $m1"
-else FAIL "Los hooks no coinciden en la rama principal (MAIN=)" "session-start.sh: ${m1:-sin MAIN}"$'\n'"guard-git.sh: ${m2:-sin MAIN}"; fi
+m3=$(main_of .claude/hooks/test-reminder.sh)
+if [ -n "$m1" ] && [ "$m1" = "$m2" ] && [ "$m1" = "$m3" ]; then PASS "Los tres hooks usan la misma rama principal: $m1"
+else FAIL "Los hooks no coinciden en la rama principal (MAIN=)" "session-start.sh: ${m1:-sin MAIN}"$'\n'"guard-git.sh: ${m2:-sin MAIN}"$'\n'"test-reminder.sh: ${m3:-sin MAIN}"; fi
 
 if [ -f .claude/hooks/guard-git.sh ] && [ -n "$m2" ]; then
   guard="$root/.claude/hooks/guard-git.sh"
@@ -110,6 +112,23 @@ if [ -f .claude/hooks/guard-git.sh ] && [ -n "$m2" ]; then
   fi
 else
   FAIL "guard-git.sh no se pudo probar: falta el script o su línea MAIN="
+fi
+
+# The reminder: an edit of a code file on a branch without tests gets the reminder, and exit 0.
+if [ -f .claude/hooks/test-reminder.sh ]; then
+  reminder="$root/.claude/hooks/test-reminder.sh"
+  t=$(mktemp -d)
+  git init -q "$t/r" && git -C "$t/r" symbolic-ref HEAD refs/heads/feat/prueba && mkdir -p "$t/r/src"
+  said=$(cd "$t/r" && printf '%s' '{"session_id":"verificar","tool_name":"Edit","tool_input":{"file_path":"src/prueba.js"}}' | bash "$reminder" 2>&1); a=$?
+  rm -rf "$t"
+  case "$said" in *'"additionalContext"'*) b=si ;; *) b=no ;; esac
+  if [ "$a" = 0 ] && [ "$b" = si ]; then
+    PASS "test-reminder.sh avisa sin bloquear cuando se edita código en una rama sin tests cambiados"
+  else
+    FAIL "test-reminder.sh no responde lo esperado" "código $a (se espera 0)"$'\n'"aviso en la salida: $b (se espera si)"
+  fi
+else
+  FAIL "test-reminder.sh no se pudo probar: falta el script"
 fi
 
 # --- 8. The session index ---
