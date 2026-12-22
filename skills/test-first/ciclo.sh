@@ -25,7 +25,7 @@
 #               command has to pass. It records a test nobody saw fail (it pins down what the
 #               code already does) and counts from then on as that point.
 #     refactor  refuses if a test file changed since the last verde or refactor.
-#     canario   needs code changed, and no test file changed, since the last verde or refactor.
+#     canario   needs code changed, and no test file changed, since the last verde, refactor or fija.
 # - rojo is valid when the command fails and its output contains <texto> (case ignored, literal).
 #   A second rojo while one is open replaces it. Cycles are numbered per branch.
 # - estado prints `rama:`, `especificación:`, `criterios: N`, one line per criterion of
@@ -42,7 +42,8 @@
 #   verde, refactor, fija: they fail; canario: they pass); 3 the red failed for another reason, or the
 #   command could not run; 4 the working tree is not what the step needs (see above; canario: no
 #   code changed); 5 wrong usage; 6 no red is open (verde), a red is open (fija), or no cycle is
-#   closed or a red is open (refactor, canario); 7 a test file changed when it must not.
+#   closed or a red is open (refactor, canario; for canario a fija also counts, so a test that
+#   was fixed before the first cycle can have its canary); 7 a test file changed when it must not.
 
 usage() {
   echo "Uso: ciclo.sh [estado] | rojo [CA-xx ...] --espera <texto> -- <comando> | verde | fija [CA-xx ...] -- <comando> | refactor [-- <comando>] | canario [-- <comando>] | evidencia"
@@ -136,6 +137,7 @@ last_red=$(mine rojo | tail -1)
 ncycles=$(field "$last_red" 2); ncycles=${ncycles:-0}
 last_ok=$(mine "" | awk -F'\t' '$3 == "verde" || $3 == "refactor" || $3 == "fija"' | tail -1)
 nclosed=$(mine verde | wc -l | tr -d ' ')
+nfixed=$(mine fija | wc -l | tr -d ' ')
 open=0
 if [ "$ncycles" -gt 0 ] && ! mine verde | awk -F'\t' -v n="$ncycles" '$2 == n { found = 1 } END { exit !found }'; then open=1; fi
 base=$(field "$last_ok" 5)
@@ -286,6 +288,8 @@ case "$cmd" in
       tail_out; exit 2
     fi
     record - fija "$tree" "$codes" "$tests_changed" "$(shown "${cmdv[@]}" | tr '\t\n' '  ')"
+    # Without a red on this branch, this is the command the canary of this test runs.
+    [ -f "$dir/$slug.cmd" ] || printf '%s\0' "${cmdv[@]}" > "$dir/$slug.cmd"
     echo "fija: ${codes:-sin criterio}"
     echo "comando: $(shown "${cmdv[@]}")"
     echo "tests que cambiaron: $tests_changed"
@@ -294,7 +298,11 @@ case "$cmd" in
 
   refactor|canario)
     [ "$open" -eq 0 ] || { echo "hay un rojo abierto (ciclo $ncycles): primero \`ciclo.sh verde\`."; exit 6; }
-    [ "$nclosed" -gt 0 ] || { echo "no hay ningún ciclo cerrado en esta rama: primero un rojo y su verde."; exit 6; }
+    if [ "$cmd" = canario ]; then
+      [ "$nclosed" -gt 0 ] || [ "$nfixed" -gt 0 ] || { echo "no hay ningún ciclo cerrado ni un test fijado en esta rama: primero un rojo y su verde, o \`ciclo.sh fija\`."; exit 6; }
+    else
+      [ "$nclosed" -gt 0 ] || { echo "no hay ningún ciclo cerrado en esta rama: primero un rojo y su verde."; exit 6; }
+    fi
     tree=$(snap) || nosnap
     changed "$base" "$tree"
     if [ "$cmd" = refactor ] && [ -n "$tests_changed" ]; then
@@ -328,12 +336,12 @@ case "$cmd" in
     if [ "$code" -ne 0 ]; then
       record - canario "" "" "lo vieron ($at)" "$(shown "${cmdv[@]}" | tr '\t\n' '  ')"
       echo "canario: lo vieron ($at)"
-      echo "Ahora deshacé el cambio con la misma herramienta con la que lo hiciste, antes de seguir."
+      echo "Ahora deshacé el cambio con la misma herramienta con la que lo hiciste, y mirá con \`git diff\` que el archivo quedó como estaba, antes de seguir."
       exit 0
     fi
     record - canario "" "" "nadie lo vio ($at)" "$(shown "${cmdv[@]}" | tr '\t\n' '  ')"
     echo "canario: nadie lo vio ($at)"
-    echo "Ningún test falló con esa línea rota: o falta un test (un rojo nuevo), o esa línea sobra. Deshacé el cambio."
+    echo "Ningún test falló con esa línea rota: o falta un test (un rojo nuevo), o esa línea sobra. Deshacé el cambio y mirá con \`git diff\` que el archivo quedó como estaba."
     exit 2 ;;
 
   evidencia)

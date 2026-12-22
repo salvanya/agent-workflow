@@ -459,6 +459,24 @@ exits "y el rojo siguiente también" 0
 run "$R" evidencia
 has "evidencia trae el ciclo y el test fijado" "$out" "pasó de entrada: CA-01 (tests/calc.test.sh)"
 
+R="$TMP/fija-primero"; new "$R"; test_cero "$R"
+run "$R" fija CA-01 -- $T
+sed -i 's/\$1 + \$2/$1 - $2/' "$R/src/calc.sh"
+run "$R" canario
+exits "un test fijado antes del primer ciclo tiene su canario: sale con 0" 0
+has "y lo vieron" "$out" "canario: lo vieron (src/calc.sh:2)"
+has "corre con el comando con que se fijó" "$out" "comando: bash tests/calc.test.sh"
+has "y manda comprobar que el cambio se deshizo" "$out" "git diff"
+run "$R" refactor
+exits "refactor sigue pidiendo un ciclo cerrado: sale con 6" 6
+
+R="$TMP/fija-otro-comando"; ciclo1 "$R"; test_cero "$R"
+run "$R" fija CA-01 -- $T otro
+sed -i 's/\$2 - \$3/$2 + $3/' "$R/src/calc.sh"
+run "$R" canario
+exits "después de un rojo, el canario corre aunque fija haya usado otro comando" 0
+hasnt "y fija no pisa el comando del último rojo" "$out" "calc.test.sh otro"
+
 # --- evidencia ---
 R="$TMP/evidencia-vacia"; new "$R"
 run "$R" evidencia
