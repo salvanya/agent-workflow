@@ -1,10 +1,10 @@
 {
   "name": "agent-workflow",
-  "description": "How we build software with AI agents: repository setup, workflow, code review, merging, session handoff, spikes, weighing decisions, writing the specification, runbooks, test-first development, ports and adapters (hexagonal architecture) and contract-first boundaries.",
-  "version": "0.17.0",
+  "description": "How we build software with AI agents: repository setup, workflow, code review, merging, session handoff, spikes, weighing decisions, writing the specification, runbooks, test-first development, ports and adapters (hexagonal architecture), contract-first boundaries and domain modelling.",
+  "version": "0.18.0",
   "license": "MIT",
   "author": {
     "name": "Leandro Salvañá"
   },
-  "keywords": ["workflow", "methodology", "git", "documentation", "spec-driven", "code-review", "merge", "handoff", "spike", "decision", "specification", "runbook", "tdd", "testing", "hexagonal", "ports-and-adapters", "architecture", "contract-first", "api", "openapi"]
+  "keywords": ["workflow", "methodology", "git", "documentation", "spec-driven", "code-review", "merge", "handoff", "spike", "decision", "specification", "runbook", "tdd", "testing", "hexagonal", "ports-and-adapters", "architecture", "contract-first", "api", "openapi", "domain-modeling", "ddd", "domain-driven-design"]
 }
