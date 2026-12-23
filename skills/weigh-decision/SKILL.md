@@ -1,6 +1,6 @@
 ---
 name: weigh-decision
-description: Use when a decision is hard to reverse and has real alternatives, before committing to one: choosing a database, a framework, an architecture or a data model, replacing an earlier decision, or a change of approach the user is unsure about. Also when the user asks for a second opinion, for the case against a plan, or for a decision seen from different angles. Not for a choice that is cheap to undo, a factual question, or a code review.
+description: Use when a decision is hard to reverse and has real alternatives, before committing to one: choosing a database, a framework, an architecture (event sourcing, CQRS, splitting into services) or a data model, replacing an earlier decision, or a change of approach the user is unsure about. Also when the user asks for a second opinion, for the case against a plan, or for a decision seen from different angles. Not for a choice that is cheap to undo, a factual question, or a code review.
 ---
 
 # Sopesar una decisión
