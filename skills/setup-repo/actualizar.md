@@ -1,0 +1,48 @@
+# Cuando el repo ya tiene la plantilla
+
+Se lee si `copiar.sh` termina con código 3. Este archivo reemplaza a los pasos 1 a 5 de `SKILL.md`; sus reglas sobre preguntar, escribir y commitear siguen valiendo. Hasta que el usuario diga que sí, no se escribe nada: ni archivos, ni un plan, ni una rama.
+
+El mensaje de `copiar.sh` dice las dos versiones. Si son iguales, decir que está al día y terminar. Si la del repo es más nueva, decir que hay que actualizar el plugin y terminar.
+
+## 1. Comparar, sin escribir
+
+Por cada archivo de "Qué se instala" se comparan tres versiones:
+
+- **La vieja**, la que se instaló. La de `CLAUDE.md` es `.claude/agent-workflow/CLAUDE.md.base`. La de los demás es la del commit que escribió la versión actual: `c=$(git log -1 --format=%h -- .claude/agent-workflow/version)` y `git show "$c:<ruta>"`. Si en ese commit el archivo ya tenía cosas del equipo, son del equipo. Si no hay ese commit, decirlo y tratar cada diferencia como una pregunta.
+- **La del equipo**, como está hoy. `git log --format='%h %an %s%n%b' "$c..HEAD" -- <ruta>` dice por qué la cambió.
+- **La nueva**, la de `${CLAUDE_SKILL_DIR}/template/`.
+
+Comparar con `diff --strip-trailing-cr`: en Windows la copia de trabajo puede tener finales CRLF. La rama principal del repo es la de `MAIN=` en sus hooks; si no es `main`, lo que entra de la plantilla se lee y se escribe con esa rama.
+
+| Qué cambió | Qué se propone |
+|---|---|
+| Solo la plantilla | Entra lo nuevo |
+| Solo el equipo, también si borró una regla o quitó un permiso | Queda como está: lo que el equipo sacó no vuelve |
+| Los dos, en partes distintas de la misma línea o del mismo archivo | Las dos cosas juntas, con el texto que quedaría |
+| Los dos, y se contradicen | Se pregunta. Recomendada: la del equipo |
+| Un archivo que la plantilla suma | Entra. Si el repo ya tiene uno propio en esa ruta, vale la fila de los hooks de [existentes.md](existentes.md) |
+
+El estado de git se resuelve con la tabla "Estado de git" de `existentes.md`. La rama es `chore/agent-workflow-<versión nueva>`.
+
+Terminado cuando cada diferencia entre la vieja y la nueva tiene su fila de esta tabla.
+
+## 2. Mostrar y esperar el sí
+
+Un solo mensaje: las dos versiones; qué entra, por archivo y con lo que cambia para el equipo; qué se conserva aunque la plantilla diga otra cosa; el texto de cada línea que junta las dos cosas; y las preguntas numeradas, con la recomendada primero. Una regla que el equipo conserva puede contradecir otra línea de su `CLAUDE.md`: se pregunta también, con el texto propuesto.
+
+Cierra con una sola pregunta: si se aplica así. Si no hay a quién preguntar, terminar acá.
+
+Terminado cuando el usuario dijo que sí y contestó lo que no tenía recomendada.
+
+## 3. Aplicar y verificar
+
+1. Crear la rama y empezar por los hooks y `settings.json`: si la sesión no puede escribir en `.claude/`, frenar ahí, sin tocar el resto, y decir cómo darle permiso. Una actualización a medias deja reglas que nombran cosas que no están.
+2. Editar solo lo que se mostró. Un hook que el equipo no tocó, y `check-docs.sh`, se copian con `cp` y se les pone su `MAIN=`; en uno que tocó se edita lo que cambia. En `settings.json` se conservan su indentación y sus claves.
+3. Al final, `cp` de `CLAUDE.md.template` a `.claude/agent-workflow/CLAUDE.md.base` y de `version` a `.claude/agent-workflow/version`. Van últimos: son la marca de que la actualización terminó.
+4. `bash "${CLAUDE_SKILL_DIR}/verificar.sh"`, con la salida completa a la vista. Acá se esperan dos `FAIL`, y se explican línea por línea: lo que le falta a `settings.json` es lo que el equipo quitó, y las líneas que estaban en HEAD son las que esta actualización cambió. Cualquier otro se arregla.
+
+Terminado cuando `verificar.sh` no tiene un `FAIL` sin explicar.
+
+## 4. Cerrar
+
+Pedir la aprobación del commit como en el paso 5 de `SKILL.md`, con sus mismas rutas y el asunto `chore: Actualiza agent-workflow a <versión>`. La rama se integra como dice "Git" del `CLAUDE.md` del repo. El reporte dice qué entró, qué se conservó y qué quedó sin verificar.

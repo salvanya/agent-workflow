@@ -1,6 +1,6 @@
 ---
 name: setup-repo
-description: Installs the agent-workflow methodology in a repository (CLAUDE.md, shared docs/, git guard hooks and settings) without overwriting what is already there. Run it once per repository with /agent-workflow:setup-repo.
+description: Installs the agent-workflow methodology in a repository (CLAUDE.md, shared docs/, git guard hooks and settings) without overwriting what is already there. In a repository that already has it, updates it to the version this plugin brings, keeping what the team changed. Run it with /agent-workflow:setup-repo.
 disable-model-invocation: true
 ---
 
@@ -17,7 +17,7 @@ Instala la plantilla de `${CLAUDE_SKILL_DIR}/template/` en el repo donde se invo
 
 ## Cuándo no aplica
 
-- `copiar.sh` termina con código 3: el repo ya tiene la plantilla. Mostrar su mensaje (dice las dos versiones) y terminar. Actualizar una instalación todavía no está cubierto.
+- `copiar.sh` termina con código 3: el repo ya tiene la plantilla. En lugar de estos pasos, leer [actualizar.md](actualizar.md) y seguirlo.
 - `copiar.sh` termina con código 1: no es un repo git. Preguntar si se corre `git init`. Si el usuario acepta, correrlo y volver al paso 1; si no, terminar.
 
 ## Qué se instala
