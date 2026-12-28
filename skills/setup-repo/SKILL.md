@@ -98,6 +98,7 @@ Terminado cuando la última corrida no tiene `FAIL` sin explicar y su salida est
    - `guard-git.sh` falla cerrado (si el script falta o se cuelga, los comandos de git se bloquean) desde Claude Code 2.1.295. Mostrar `claude --version`; si es anterior, decir que ahí un hook roto deja pasar los comandos.
    - `test-reminder.sh` recuerda que el test va primero cuando se edita código en una rama que todavía no tiene ningún test cambiado. No bloquea, y avisa una vez por sesión y rama. Para apagarlo se quita su entrada de `hooks.PreToolUse` en `.claude/settings.json`.
    - Qué secciones de `docs/especificacion.md` quedan por escribir y, si ya tenía pasos, que todavía no tienen criterios `CA-xx`.
+   - Si el repo ya tenía commits antes de esta instalación: `docs/` quedó sin lo que ya se decidió y se construyó. Para completarlo, mostrarle este pedido, textual, para que lo use después del merge y en una sesión nueva: "Completá `docs/` con lo que ya se decidió y lo que ya está construido. Mirá también las ramas sin integrar, y preguntame qué decidimos o descartamos que no esté escrito en el repo."
 3. **Recomendaciones.** Leer [recomendaciones.md](recomendaciones.md) y mostrar las que apliquen a este repo. No se instala nada.
 4. **Reporte.** Qué se copió, qué se combinó, las decisiones tomadas con su motivo, los datos que quedaron (por completar) y lo que quedó sin verificar.
 
