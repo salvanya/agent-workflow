@@ -1,7 +1,7 @@
 {
   "name": "agent-workflow",
   "description": "How we build software with AI agents: repository setup, workflow, code review, pull requests, long-running sessions, session handoff, spikes, weighing decisions, writing the specification, runbooks, test-first development, ports and adapters (hexagonal architecture), contract-first boundaries, domain modelling and retrospectives.",
-  "version": "0.21.0",
+  "version": "0.22.0",
   "license": "MIT",
   "author": {
     "name": "Leandro Salvañá"

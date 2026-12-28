@@ -118,15 +118,3 @@ Un mensaje corto al usuario:
 - cómo retomar: una sesión nueva (o `/clear`) y "Leé HANDOFF.md y seguí desde ahí".
 
 Terminado cuando el usuario sabe cómo retomar.
-
-## Modos de falla
-
-| Falla | Cómo se evita |
-|---|---|
-| La sesión nueva repite el arreglo que ya falló | Cada intento va con su causa y con dónde quedó |
-| El traspaso afirma algo que ya no es cierto | El estado se comprueba antes de escribir, y quien retoma lo comprueba antes de actuar |
-| Una decisión del proyecto queda enterrada en un archivo que nadie más ve | Decisiones, atajos y descartes van a `docs/`; el traspaso solo los nombra |
-| El traspaso se commitea o se sube | `traspaso.sh` hace que git lo ignore, y avisa si git ya lo sigue |
-| Un secreto de un log queda copiado en el archivo | Se nombra dónde apareció, nunca el valor |
-| La sesión nueva arranca a cambiar cosas sobre un malentendido | El archivo le pide contar qué entendió y esperar la confirmación |
-| Un traspaso viejo se lee como actual | Lleva fecha, rama y commit; el hook de inicio lo anuncia; quien retoma lo borra antes de su primer cambio |

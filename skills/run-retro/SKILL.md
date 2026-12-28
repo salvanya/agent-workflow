@@ -46,6 +46,7 @@ Recorrer la conversación entera y las tres salidas:
 | Una regla escrita no se cumplió | Lo hecho contra `CLAUDE.md` y `docs/` |
 | Un comando o una ruta escritos no existen | `no existe:`; un comando que falló y hubo que buscar otro |
 | Costó encontrar algo | Varias búsquedas para dar con un archivo; una dependencia que no estaba a la vista |
+| El entorno frenó algo | Un permiso negado, una herramienta que falta, un servicio caído; "Problemas del entorno" del informe o del pull request |
 | Un chequeo no corre, o falta | `suelto:`, `sin guardrail:`; un error que un test o un lint habría frenado |
 | Faltó un dato que solo tenía la persona | Una respuesta suya que cambió lo hecho |
 | Una línea de más de 90 días | `vieja:` |
@@ -68,8 +69,10 @@ El destino es la primera fila que se cumple:
 | Qué es | A dónde va |
 |---|---|
 | Un comando o una ruta que no existen | Se corrige la línea, o se crea lo que falta si es lo que el equipo usa |
+| El trabajo salió superficial (se quedó en lo primero, no miró un caso que tenía a la vista) y no faltaba ningún dato ni regla | No se escribe nada: va a "De la persona", como sugerencia de repetirlo con más esfuerzo (`/effort`). Una instrucción de más se paga en cada sesión y no hace pensar más |
 | Una regla que ya estaba escrita y no se cumplió | No se escribe otra. Si la regla está bien, un chequeo; si no hay chequeo posible, nada. Se reescribe solo si estaba mal o no se entendía, nunca para que admita lo que se hizo. El código que la incumple va a "Del producto" |
 | Se puede comprobar con un comando (un formato, un nombre, un archivo en su lugar) | Un chequeo: un test, una regla del linter o un comando |
+| Un problema del entorno (un permiso, una dependencia, un servicio de prueba) | Donde vive: la configuración, el script que prepara el entorno o "Herramientas y comandos". Lo que solo puede cambiar la persona se le deja escrito |
 | Un chequeo suelto, o un repo sin guardrail | Se conecta: a "Verificación", a un hook o a la CI |
 | Un error que solo se ve leyendo el cambio, y el repo tiene `REVIEW.md` | Una línea ahí: qué revisar cuando cambia esa parte |
 | Es del producto: qué hace el sistema, qué significa una palabra | La especificación, o `docs/decisiones.md` si cumple su vara |
@@ -144,16 +147,3 @@ Un mensaje corto:
 - lo que queda: lo "Del producto" que no se anotó y las propuestas que no entraron.
 
 Terminado cuando la persona sabe qué cambió y qué quedó afuera.
-
-## Modos de falla
-
-| Falla | Cómo se evita |
-|---|---|
-| La retrospectiva termina arreglando bugs | Lo del producto va a su lista y no se toca |
-| Una regla nueva por cada cosa que pasó una vez | Cada propuesta necesita evidencia, y la gravedad dice cuánto costó |
-| `CLAUDE.md` crece y nadie lo lee | Lo que se puede comprobar va a un chequeo; el informe dice cuánto creció |
-| Una segunda línea para una regla que ya estaba y no se cumplió | Se busca antes de proponer; va a un chequeo o se reescribe la que está |
-| Se escribe algo que la persona no vio | "Cambio" es el texto exacto, y se aplican solo los números aprobados |
-| Un chequeo nuevo que nunca falla | Se planta el caso y se ve la falla antes de darlo por bueno |
-| Se vuelve a proponer lo que ya se rechazó | `instrucciones` lista lo descartado, y lo rechazado con motivo se anota |
-| Una preferencia personal queda como regla del equipo | Va a "De la persona", no al repo |

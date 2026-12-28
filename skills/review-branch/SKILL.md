@@ -7,17 +7,13 @@ description: Use when the work on a branch is finished and before merging it, wh
 
 ## Qué hace y qué no
 
-Revisa los commits de la rama actual que no están en la rama base, con subagentes que no ven esta conversación:
-
-- uno mira el código: errores, seguridad y las reglas de `CLAUDE.md` (`revisor-codigo.md`);
-- otro mira el pedido: los criterios `CA-xx` del paso y si el cambio se pasó del alcance (`revisor-pedido.md`);
-- un tercero comprueba cada hallazgo de los dos antes de que cuente (`validador.md`).
+Revisa, una vez terminado el trabajo, los commits de la rama actual que no están en la rama base. Lo hace un subagente que no ve esta conversación, porque quien escribió el cambio lee lo que quiso hacer y no lo que hizo: compara la rama con los criterios del pedido, busca errores y problemas de seguridad, y mira las reglas de `CLAUDE.md` (`revisor.md`). Si algo de lo que encontró rechazaría la rama, otro subagente intenta refutarlo antes (`validador.md`), porque un hallazgo falso frena un trabajo que estaba bien.
 
 La primera vez se revisa la rama entera; después de un rechazo, solo lo que cambió desde entonces y si los hallazgos que rechazaron quedaron resueltos.
 
 El veredicto, aprobada o rechazada, queda registrado para el commit revisado con `revision.sh`, dentro de `.git`. Si la rama cambia después, el veredicto ya no vale y hay que revisar de nuevo.
 
-No arregla, no commitea, no mergea y no escribe en el árbol de trabajo. Los arreglos los hace quien trabaja en la rama, y después se revisa de nuevo con subagentes nuevos.
+No arregla, no commitea, no mergea y no escribe en el árbol de trabajo. Los arreglos los hace quien trabaja en la rama, y después se revisa de nuevo.
 
 ## Cuándo no aplica
 
@@ -61,7 +57,7 @@ Terminado cuando cada chequeo tiene su resultado y su salida.
 
 ### 3. Revisar
 
-Lanzar dos subagentes `general-purpose` a la vez, sin pasarles esta conversación. A cada uno, este paquete:
+Lanzar un subagente `general-purpose`, sin pasarle esta conversación. Si el cambio es tan grande que uno no lo puede leer entero, se parte por zonas del código, cada una con el pedido completo. El paquete:
 
 - La ruta del repo (`git rev-parse --show-toplevel`), la rama, `desde` y `hasta`, y el comando para ver el cambio: `git diff <desde> <hasta>`. El árbol de trabajo está en `hasta`: los archivos se pueden leer directo.
 - La salida de los chequeos del paso 2.
@@ -69,26 +65,26 @@ Lanzar dos subagentes `general-purpose` a la vez, sin pasarles esta conversació
 - Si la rama base tiene un `REVIEW.md` en la raíz, su texto, sacado de ahí (`git show <base>:REVIEW.md`) y no de la rama, para que un cambio no pueda aflojar las reglas con que se lo revisa.
 - Los mensajes de los commits (`git log --format='%h %s%n%b' <desde>..<hasta>`) como afirmaciones del autor, a contrastar con el código.
 - Si en esta sesión `security-guidance` avisó hallazgos sobre commits de esta rama, esos avisos, también como afirmaciones a contrastar. Si no avisó nada, no va nada.
-- Al revisor del pedido, además, el pedido del paso 1.
-- La instrucción: "Leé `${CLAUDE_SKILL_DIR}/revisor-codigo.md`" (o `revisor-pedido.md`) "y seguilo. No modifiques nada."
+- El pedido del paso 1.
+- La instrucción: "Leé `${CLAUDE_SKILL_DIR}/revisor.md` y seguilo. No modifiques nada."
 
 En el paquete no van tu explicación del cambio, tus dudas ni lo que ya creés que está bien: el revisor lo juzga desde el código.
 
-Terminado cuando los dos devolvieron su lista de hallazgos, aunque esté vacía.
+Terminado cuando devolvió su lista de hallazgos, aunque esté vacía, y el resultado de cada criterio.
 
-### 4. Validar
+### 4. Validar lo que rechazaría
 
-Si los dos revisores devolvieron cero hallazgos, este paso no corre.
+De cada hallazgo que cita una línea, confirmar con `grep -nF '<línea citada>' <archivo>` que está en su archivo. Si no aparece, el hallazgo no cuenta. Uno sobre algo que falta (un test, una validación) no tiene cita: no se busca.
 
-Si no, lanzar un subagente `general-purpose` nuevo, con la ruta del repo, `desde`, `hasta` y la sección "Hallazgos" de cada revisor copiada entera, cada hallazgo en su formato y con su gravedad. Si los dos reportaron lo mismo, van los dos: el validador decide si son uno. Las otras secciones de sus respuestas no van. Y la instrucción: "Leé `${CLAUDE_SKILL_DIR}/validador.md` y seguilo. No modifiques nada."
+Si ningún hallazgo es crítico o bloqueante, el paso termina acá: los importantes y menores no deciden el veredicto y van al informe como los dejó el revisor.
 
-Antes de usar su respuesta, confirmar con `grep -F` que la cita de cada hallazgo que se sostiene está en su archivo (`grep -nF '<línea citada>' <archivo>`). Eso prueba que la línea existe, no que el hallazgo sea cierto: lo segundo lo dice el validador. Si la cita no aparece, el hallazgo cuenta como que no se sostiene. Un hallazgo sobre algo que falta (un test, una validación) no tiene cita: no se busca.
+Si hay alguno, lanzar un subagente `general-purpose` nuevo con la ruta del repo, `desde`, `hasta` y esos hallazgos copiados enteros, sin las otras partes de la respuesta del revisor. Y la instrucción: "Leé `${CLAUDE_SKILL_DIR}/validador.md` y seguilo. No modifiques nada." Que la cita exista no prueba que el hallazgo sea cierto: eso lo dice el validador.
 
-Terminado cuando cada hallazgo tiene "se sostiene", "no se sostiene" o "no se pudo comprobar".
+Terminado cuando cada hallazgo crítico o bloqueante tiene "se sostiene", "no se sostiene" o "no se pudo comprobar".
 
 ### 5. Veredicto
 
-La revisión queda **rechazada** si un hallazgo de gravedad crítico o bloqueante se sostiene. Si no, queda **aprobada**. Cuando el validador corrige una gravedad, o junta dos hallazgos con gravedades distintas, vale la suya.
+La revisión queda **rechazada** si un hallazgo de gravedad crítico o bloqueante se sostiene. Si no, queda **aprobada**. Cuando el validador corrige una gravedad, vale la suya.
 
 Un hallazgo crítico o bloqueante que no se pudo comprobar no rechaza, pero va al informe en "Sin comprobar" y se le avisa al usuario. Lo mismo con la parte de un hallazgo que no se pudo comprobar, y con lo que un subagente no pudo hacer porque no pudo correr un comando. Los importantes y menores no rechazan: quien trabaja en la rama decide si los arregla ahí o los anota como atajo `A-xx` en `docs/estado.md`.
 
@@ -100,7 +96,8 @@ Mostrarle al usuario el informe, en este orden:
 Revisión de <rama> contra <base> (<desde corto>..<hasta corto>, <n> commits, <n> archivos): APROBADA | RECHAZADA
 
 Chequeos: <comando>: PASS | FAIL | NO CORRIDO (<motivo>), uno por línea
-Hallazgos que se sostienen, de mayor a menor gravedad:
+Criterios: <código>: cumplido | no cumplido | sin test | no se puede saber, uno por línea
+Hallazgos, de mayor a menor gravedad (los críticos y bloqueantes, solo los que se sostienen):
   [<gravedad>] <archivo>:<línea>
     Esperado: ...
     Obtenido: ...
@@ -109,14 +106,13 @@ Hallazgos que se sostienen, de mayor a menor gravedad:
 Sin comprobar: <lo que el paso 5 manda acá, cada cosa con lo que faltó para comprobarla>
 Descartados por la validación: <cuántos>
 Fuera de la revisión: <archivos sin seguir>
-Qué está bien: <lo que los revisores marcaron como bien hecho>
 ```
 
 Terminado cuando el veredicto está registrado y el informe se mostró.
 
 ### 6. Después de un rechazo
 
-Quien trabaja en la rama arregla los hallazgos que rechazaron, y solo eso: nada nuevo, ni lo que "ya que estoy" se podría mejorar. Commitea los arreglos y vuelve al paso 1 con subagentes nuevos, nunca los mismos: es una segunda revisión, que mira los arreglos y no la rama entera. Revisar el arreglo uno mismo no cuenta como revisión.
+Quien trabaja en la rama arregla los hallazgos que rechazaron, y solo eso: nada nuevo, ni lo que "ya que estoy" se podría mejorar. Commitea los arreglos y vuelve al paso 1 con un subagente nuevo, no el mismo: es una segunda revisión, que mira los arreglos y no la rama entera. Revisar el arreglo uno mismo no cuenta como revisión.
 
 Terminado cuando la nueva revisión tiene veredicto.
 
@@ -129,14 +125,3 @@ Si `revision.sh registrar` avisa "Dos rechazos seguidos", no se arregla más ni 
 - las opciones: partir el trabajo en pasos más chicos, cambiar el enfoque, aceptarlo con sus limitaciones registradas como atajos `A-xx`, o dejarlo para después.
 
 El usuario elige. La skill no vuelve a revisar la rama hasta que el usuario lo pida.
-
-## Modos de falla
-
-| Falla | Cómo se evita |
-|---|---|
-| El revisor aprueba lo que el autor le contó y no lo que hace el código | El paquete no lleva la explicación del autor; los mensajes de commit van como afirmaciones a contrastar |
-| Un falso positivo rechaza un trabajo correcto | Cada hallazgo lo comprueba otro subagente; solo cuentan los que se sostienen |
-| Se aprueba un commit y se mergea otro | El veredicto se registra para un commit; `estado` responde por el commit actual |
-| Revisar y arreglar en círculos | La segunda revisión mira solo lo que cambió; los menores llevan un tope de cinco; con dos rechazos seguidos decide el usuario |
-| Se aprueba con tests en rojo | Un chequeo en FAIL corta la revisión antes de los subagentes |
-| Se revisan cambios sin commitear | Se commitean antes o se pregunta; `registrar` se niega si hay cambios en archivos seguidos |

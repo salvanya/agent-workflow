@@ -7,7 +7,7 @@ Sirven para dejarle a Claude un trabajo de horas, en la nube y sin mirar, y pode
 | Pieza | Qué hace | Ya está si | Necesita |
 |---|---|---|---|
 | `scripts/check.sh` | Corre todos los chequeos y termina con error si uno falla | Existe, o el proyecto ya tiene un comando único que hace eso | Al menos un test |
-| Hook de cierre, `.claude/hooks/on-stop.sh` | En una sesión en la nube, Claude no puede terminar mientras `check.sh` falle; a los tres intentos se rinde y avisa | Hay una entrada `Stop` | `check.sh` |
+| Hook de cierre, `.claude/hooks/on-stop.sh` | En una sesión en la nube, Claude no puede terminar mientras `check.sh` falle. Le dice en qué intento va, corta el chequeo a los nueve minutos, y a los tres intentos se rinde y avisa | Hay una entrada `Stop` | `check.sh` |
 | Integración continua, `.github/workflows/checks.yml` | Corre lo mismo en cada pull request, lo haya hecho quien lo haya hecho | Un workflow corre los chequeos en cada pull request | `check.sh`, remoto en GitHub |
 | `.github/CODEOWNERS` | Un cambio en lo que decide si un trabajo pasa necesita la aprobación de una persona | Existe | Remoto en GitHub y dos personas o más |
 | Skill `verify` del proyecto, `.claude/skills/verify/SKILL.md` | Dice cómo levantar el proyecto y probar un cambio como lo usaría una persona | Existe | Algo que se pueda levantar o correr |

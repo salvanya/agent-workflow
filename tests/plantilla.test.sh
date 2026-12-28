@@ -28,6 +28,11 @@ for r in "git * --hard*" "git clean *" "git checkout -- *" "git checkout ." "git
 done
 grep -q '"ask"' "$settings" && bad "settings.json tiene reglas ask" || ok "settings.json no tiene reglas ask"
 
+# La plantilla no instala plugins de otros, y no nombra lo que no trae.
+grep -q '"enabledPlugins"' "$settings" && bad "settings.json activa plugins" || ok "settings.json no activa plugins"
+found=$(grep -rliE 'superpowers|test-reminder' "$ROOT/skills/setup-repo/template")
+[ -z "$found" ] && ok "la plantilla no nombra superpowers ni test-reminder" || bad "la plantilla nombra superpowers o test-reminder en: $found"
+
 while IFS= read -r f; do
   name=${f#"$ROOT/"}
   # Un molde de piezas/ lleva texto entre < > por completar: se lee como queda con un comando en cada hueco.

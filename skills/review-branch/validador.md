@@ -20,7 +20,7 @@ Respondé una de tres:
 | no se sostiene | Encontraste lo que lo desmiente: decí qué, con su `archivo:línea`. También si ya estaba antes del cambio o si la cita no existe |
 | no se pudo comprobar | Depende de algo que no pudiste ver o correr: decí qué |
 
-Si se sostiene pero la gravedad no corresponde según `hallazgos.md`, decí cuál corresponde y por qué. Si dos hallazgos se arreglan con el mismo cambio, son uno: decí cuál queda. Ante la duda, no son el mismo.
+Si se sostiene pero la gravedad no corresponde según `hallazgos.md`, decí cuál corresponde y por qué.
 
 ## Qué devolvés
 

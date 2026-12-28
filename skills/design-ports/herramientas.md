@@ -1,6 +1,6 @@
 # La regla de dependencias en la herramienta del lenguaje
 
-Se lee en el paso 6 de `design-ports`, si el proyecto ya tiene una herramienta que mira dependencias. Para saberlo, abrir el archivo de dependencias del proyecto (`package.json`, `pyproject.toml`, `pom.xml`, `build.gradle`) y buscar `dependency-cruiser`, `import-linter`, `archunit` u otra que haga lo mismo.
+Se lee al comprobar, si el proyecto ya tiene una herramienta que mira dependencias. Para saberlo, abrir el archivo de dependencias del proyecto (`package.json`, `pyproject.toml`, `pom.xml`, `build.gradle`) y buscar `dependency-cruiser`, `import-linter`, `archunit` u otra que haga lo mismo.
 
 Si no tiene ninguna, no se instala: `capas.sh` alcanza, y el informe puede proponerla.
 
@@ -11,7 +11,7 @@ La herramienta resuelve los imports de verdad: ve los alias y los caminos que `c
 1. Una regla por cada celda "No importa" de la tabla de capas de `docs/arquitectura.md`. La tabla manda: si la herramienta y la tabla dicen cosas distintas, se corrige la herramienta.
 2. En la sección "Capas" del documento, una línea con el archivo donde están esas reglas.
 3. El comando de la herramienta, en la lista de comandos de `CLAUDE.md`, si no está.
-4. La misma prueba que con `capas.sh`: verde, un import prohibido, rojo con esa regla, deshacer, verde.
+4. Si las reglas de la herramienta cambiaron, la misma prueba que con `capas.sh`: verde, un import prohibido, rojo con esa regla, deshacer, verde.
 
 ## La forma de cada una
 

@@ -79,14 +79,14 @@ run "$TMP/fantasma"
 rejects "un archivo que el índice nombra y no existe, falla"
 has "nombra el archivo que no existe" "$out" "viejo.md"
 has "da la línea del índice" "$out" "docs/README.md:"
-hasnt "una carpeta del índice que todavía no existe no es un problema" "$out" "superpowers"
+hasnt "una carpeta del índice que todavía no existe no es un problema" "$out" "planes"
 
 new_repo "$TMP/subcarpeta"
-mkdir "$TMP/subcarpeta/docs/adr" "$TMP/subcarpeta/docs/superpowers"
+mkdir "$TMP/subcarpeta/docs/adr" "$TMP/subcarpeta/docs/planes"
 run "$TMP/subcarpeta"
 rejects "una subcarpeta de docs/ que el índice no nombra, falla"
 has "nombra la subcarpeta" "$out" "adr/"
-hasnt "una subcarpeta nombrada en el índice pasa" "$out" "superpowers"
+hasnt "una subcarpeta nombrada en el índice pasa" "$out" "planes"
 
 # --- Índice: secciones de la especificación ---
 new_repo "$TMP/secciones"
@@ -182,8 +182,8 @@ passes "con finales de línea CRLF, pasa"
 
 # --- Desde una subcarpeta y con una ruta difícil ---
 new_repo "$TMP/repo con ñ & espacio"
-mkdir -p "$TMP/repo con ñ & espacio/docs/superpowers/plans"
-run "$TMP/repo con ñ & espacio" "docs/superpowers/plans"
+mkdir -p "$TMP/repo con ñ & espacio/docs/planes/viejos"
+run "$TMP/repo con ñ & espacio" "docs/planes/viejos"
 passes "corre desde una subcarpeta, en una ruta con espacios, ñ y &"
 
 echo

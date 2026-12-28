@@ -12,6 +12,7 @@ Se lee en el paso 5. Son cosas que no viven en el repo o que un agente no tiene 
 | Claves de despliegue | El repo tiene secretos que despliegan o publican | Moverlas a un "environment" de GitHub que solo use la rama principal: la integración continua corre apenas Claude publica una rama |
 | Entorno en la nube | Se sumó el hook de cierre | En claude.ai/code: red limitada a los dominios que el proyecto necesita, un script de preparación de menos de cinco minutos, valores de prueba como variables y las claves reales solo como secretos de red, con el menor alcance. La primera vez, romper un test a propósito y ver que el hook devuelve a Claude al trabajo. Los plugins pueden no estar en la nube: lo que tiene que valer ahí va en el repo |
 | Proyectos en claude.ai | Usan Projects | Sus conversaciones en la nube no cargan las reglas `deny` ni los hooks del repo. Las instrucciones del proyecto dicen cuándo está terminado, qué no se toca y antes de qué hay que preguntar; lo demás lo frena la integración continua |
+| Más esfuerzo antes que más reglas | Siempre | Si un trabajo salió flojo y no faltaba ningún dato, repetirlo con `/effort high` (o el nivel que sigue) antes de sumar una línea a `CLAUDE.md`: el nivel se paga una vez y la línea, en cada sesión |
 | Instrucciones de más | Al cambiar de modelo | `/doctor prompt-audit` marca las líneas de `CLAUDE.md` que un modelo nuevo ya no necesita |
 
 ## Dejarle a Claude un trabajo largo
@@ -21,9 +22,10 @@ Solo si se sumaron las piezas para sesiones largas. Antes de irse, la persona re
 ```text
 <Qué tiene que pasar, por qué y qué queda afuera.>
 Está terminado cuando pasa scripts/check.sh, con los tests de tests/acceptance. Esos tests controlan el trabajo: resolvé el problema, no solo los casos que cubren.
+Tenés <cuánto tiempo, y si importa más terminar rápido o usar lo que haga falta>.
 No voy a estar: decidí lo chico y commiteá a medida que avanzás. Si no llegás a algo que necesitás o un test parece mal, publicá lo que tengas y decime qué te frena.
-Antes del pull request, dale a un subagente el pedido y el diff para que lo revise con el REVIEW.md de la rama principal, y a otro que compruebe esos hallazgos contra el código. Arreglá los que se sostienen y listá el resto en el pull request con su motivo. Una sola ronda.
-Abrí un pull request con cómo lo probaste y la salida, las decisiones, el riesgo y cómo deshacerlo. El merge lo hago yo.
+Antes del pull request, dale a un subagente el pedido y el diff para que lo revise con el REVIEW.md de la rama principal. Si dice que algo es grave, que otro lo compruebe contra el código. Arreglá lo que se sostiene y listá el resto en el pull request con su motivo. Una sola ronda.
+Abrí un pull request con cómo lo probaste y la salida, las decisiones, los problemas del entorno que te frenaron, el riesgo y cómo deshacerlo. El merge lo hago yo.
 ```
 
 Para repartir varios trabajos: un pedido por trabajo, con su propio "está terminado cuando"; tres a la vez como mucho, y nunca dos que toquen los mismos archivos; el que depende de otro espera a que el otro esté mergeado; y el que vuelve sin la salida del chequeo se devuelve.

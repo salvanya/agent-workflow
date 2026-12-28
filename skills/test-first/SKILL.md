@@ -7,7 +7,7 @@ description: Use when production code is about to be written or changed and its 
 
 ## Qué hace y qué no
 
-Construye un comportamiento, o arregla un bug, de a un test por vez: el test se ve fallar por el motivo que se esperaba, después va el código más chico que lo hace pasar, y al final una línea rota a propósito comprueba que los tests miran de verdad. `ciclo.sh` corre cada paso y guarda la evidencia.
+Construye un comportamiento, o arregla un bug, de a un test por vez: el test se ve fallar por el motivo que se esperaba, y después va el código más chico que lo hace pasar. Donde un test nunca se vio fallar, o donde equivocarse deja pasar algo que no debía, una línea rota a propósito (el canario) comprueba que los tests miran de verdad. `ciclo.sh` corre cada paso y guarda la evidencia.
 
 No decide qué se construye (eso es la especificación), no persigue un porcentaje de cobertura, y no revisa ni integra la rama.
 
@@ -81,10 +81,10 @@ El test siguiente se escribe recién cuando el anterior quedó en verde: lo que 
 
 7. Commit `feat:` o `fix:`.
 
-**Cierre del ciclo**, en cada ciclo y no una vez al final
+**Cierre del ciclo**
 
-8. Si lo que tocó este ciclo dejó algo que ordenar (un nombre, una duplicación), ordenarlo: sin comportamiento nuevo y sin tocar tests.
-9. `bash "${CLAUDE_SKILL_DIR}/ciclo.sh" refactor -- <comando de toda la suite>`, haya habido algo que ordenar o no: corre toda la suite con los tests sin tocar. Si sale con 2, algo se rompió: se arregla el código y se corre de nuevo. Si cambió algo, commit `refactor:`, o `fix:` si fue un arreglo.
+8. Si lo que tocó este ciclo dejó algo que ordenar (un nombre, una duplicación), ordenarlo: sin comportamiento nuevo y sin tocar tests. Commit `refactor:`.
+9. `bash "${CLAUDE_SKILL_DIR}/ciclo.sh" refactor -- <comando de toda la suite>` si se ordenó algo, o si los ciclos corren un solo archivo: comprueba que lo demás siga andando. Si los ciclos ya corren toda la suite y no se ordenó nada, `verde` lo comprobó y no se repite. Si sale con 2, algo se rompió: se arregla el código (commit `fix:`) y se corre de nuevo.
 
 Un test que cae en una de estas se reescribe antes de su rojo:
 
@@ -100,9 +100,14 @@ Terminado cuando cada comportamiento de la lista tiene su ciclo cerrado, o se an
 
 ### 4. El canario
 
-Con todos los ciclos cerrados y la suite en verde:
+Un test que se vio fallar en su rojo ya probó que mira. El canario va donde eso no alcanza:
 
-1. Elegir una línea del código nuevo que decida algo (una condición, un límite, lo que se devuelve) y romperla con el cambio más chico que altera el resultado: `<` por `<=` antes que invertir la condición, y en una condición compuesta, una parte por vez. De dos roturas posibles, la más sutil.
+- cada test registrado con `fija`, en la línea que ese test mira: nunca se vio fallar;
+- cada condición nueva que decide a quién se le permite algo o qué se rechaza: ahí un caso sin test deja pasar lo que no debía, y nada lo muestra.
+
+Si no hay ninguno de los dos, no hace falta canario. Si los hay, con todos los ciclos cerrados y la suite en verde:
+
+1. Romper esa línea con el cambio más chico que altera el resultado: `<` por `<=` antes que invertir la condición, y en una condición compuesta, una parte por vez. De dos roturas posibles, la más sutil.
 2. `bash "${CLAUDE_SKILL_DIR}/ciclo.sh" canario -- <comando de toda la suite>`
 3. Deshacer el cambio con la misma herramienta con la que se hizo, no con git. De a uno: se deshace antes de poner el siguiente.
 
@@ -111,37 +116,22 @@ Con todos los ciclos cerrados y la suite en verde:
 | 0 | Algún test falló | Deshacer y seguir |
 | 2 | Ningún test lo vio | Deshacer. Falta un test para esa línea (un ciclo nuevo, paso 3), o la línea sobra y se borra con un refactor, o la especificación no dice qué pasa en ese caso: va al informe como pregunta, sin test |
 
-Un canario como mínimo, uno por cada condición que decide a quién se le permite algo o qué se rechaza, y uno por cada test registrado con `fija`, en la línea que ese test mira: un test que nunca se vio fallar todavía no probó nada.
-
 Abrir el archivo de dependencias del proyecto (`package.json`, `pyproject.toml`, `pom.xml`, `Cargo.toml`): si ya trae una herramienta de mutación (por ejemplo Stryker, `mutmut`, PIT o `cargo-mutants`), leer [mutantes.md](mutantes.md) y correrla además sobre lo que cambió. No se instala una sin pedido.
 
-Terminado cuando al menos un canario fue visto por los tests y el código quedó igual que en el último verde.
+Terminado cuando los tests vieron cada canario que hacía falta y el código quedó igual que en el último verde.
 
 ### 5. Evidencia y cierre
 
-`bash "${CLAUDE_SKILL_DIR}/ciclo.sh" evidencia` imprime la tabla de ciclos y cierra con dos líneas `informe:`, que repiten las partes de abajo. Si avisa que hay código distinto del último verde, el canario sigue puesto: se deshace.
+`bash "${CLAUDE_SKILL_DIR}/ciclo.sh" evidencia` imprime la tabla de ciclos y cierra con dos líneas `informe:`, que repiten las partes de abajo. Si avisa que hay código distinto del último verde y hubo un canario, sigue puesto: se deshace.
 
 El informe son estas partes, en este orden. Lo que el reporte final de `CLAUDE.md` pida además va después, sin repetir:
 
 1. La salida de `evidencia` hasta la primera línea `informe:`, entera y sin resumir, en un bloque de código.
 2. La suite entera: el comando y los números copiados de su salida, corrida en esta sesión después del último cambio de código o de tests.
-3. Los canarios: qué línea se rompió y si lo vieron.
+3. Los canarios, si hubo: qué línea se rompió y si lo vieron.
 4. Lo que quedó sin cubrir: criterios sin test con su motivo, lo que se probó a mano, lo que tentó y no se hizo, y los comportamientos que la especificación no pide y convendría sumar.
 5. Lo que se decidió sin preguntar, marcado `(inferido)`: entre eso, el borde de los tests si nadie lo confirmó.
 
 Acá termina: revisar e integrar la rama es otro trabajo.
 
 Terminado cuando el informe tiene la tabla, la suite corrida y lo que quedó sin cubrir.
-
-## Modos de falla
-
-| Falla | Cómo se evita |
-|---|---|
-| El código se escribe antes que el test | `rojo` no corre si hay código cambiado |
-| El rojo no se vio, o falló por otra cosa | `rojo` busca la falla que se escribió antes de correrlo |
-| El test se afloja para que pase | `verde` frena si el test cambió después del rojo |
-| Todos los tests primero y después todo el código | Un ciclo por comportamiento; juntos van solo los de aceptación, que son pocos y los revisa la persona |
-| El código se acomoda a los tests de aceptación, o al revés | Quedan fijos desde que la persona los aprobó, y al cerrar se compara la carpeta con ese commit |
-| Tests que no miran nada, o que pasaron de entrada | El canario: una línea rota tiene que ponerlos en rojo |
-| El verde trae de más, o rompe otra cosa | El cambio más chico, y `refactor` con toda la suite en cada ciclo |
-| Se informa lo que no se corrió | La tabla sale del registro de `ciclo.sh`, no de la memoria |

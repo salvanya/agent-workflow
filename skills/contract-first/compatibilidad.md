@@ -1,6 +1,6 @@
 # Cuando el cambio toca algo que un consumidor ya usa
 
-Se lee en el paso 2, antes de proponer, cuando el trabajo quita, renombra o cambia algo que un consumidor ya recibe o manda, tenga contrato la frontera o no.
+Se lee antes de proponer, cuando el trabajo quita, renombra o cambia algo que un consumidor ya recibe o manda, tenga contrato la frontera o no.
 
 ## Qué rompe y qué no
 
@@ -37,7 +37,7 @@ Se parte en dos trabajos. En este entra solo el primero.
 
 **Otro trabajo, más adelante: quitar.** Tiene su propia propuesta y su propio sí. Antes se comprueba que nadie lo lea: con `grep` en este repo, y preguntando por los de afuera. `contrato.sh` lista las líneas marcadas `deprecated`, así no se olvidan.
 
-En el punto 4 de la propuesta van las dos partes, y queda dicho que la segunda no se hace ahora. Si la persona pide hacer el cambio de una vez, la propuesta nombra a quién deja sin andar y hasta cuándo.
+En "Compatibilidad" de la propuesta van las dos partes, y queda dicho que la segunda no se hace ahora. Si la persona pide hacer el cambio de una vez, la propuesta nombra a quién deja sin andar y hasta cuándo.
 
 ## Las líneas que lista `rama`
 

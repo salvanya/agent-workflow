@@ -487,6 +487,7 @@ has "y también recuerda las partes del informe" "$out" "informe: lo de arriba v
 R="$TMP/evidencia-sin-suite"; ciclo1 "$R"
 run "$R" evidencia
 has "sin ninguna corrida de la suite entera lo dice" "$out" "suite entera en verde: 0"
+has "y manda mirar si el comando de los ciclos ya era toda la suite" "$out" "si el comando de los ciclos no corre toda la suite, falta correrla"
 
 R="$TMP/evidencia"; ciclo1 "$R"
 sed -i 's/^# calc.sh .*/# calc.sh: una calculadora./' "$R/src/calc.sh"

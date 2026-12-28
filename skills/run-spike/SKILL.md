@@ -123,15 +123,3 @@ Un mensaje corto a la persona:
 - el próximo paso en la rama de trabajo, que no se hizo. El código del spike no se copia ni se mergea: se vuelve a escribir con sus tests.
 
 Terminado cuando la persona tiene la respuesta y sabe que la rama de trabajo no cambió, salvo por las filas de `docs/`.
-
-## Modos de falla
-
-| Falla | Cómo se evita |
-|---|---|
-| El spike termina siendo la funcionalidad | Vive en `exp/`, que nunca se integra; lo que valida se reescribe con tests |
-| El criterio se acomoda al resultado | Pregunta y criterio se guardan solos antes del código, y `cerrar` dice si fue así |
-| El código de prueba se mezcla con el trabajo a medias | Carpeta y rama propias; la rama de trabajo no se toca |
-| El experimento se pierde en una carpeta temporal y otra sesión lo repite | Queda en `exp/<nombre>` y en "Resultados de experimentos"; `empezar` nombra los spikes anteriores |
-| Un número sin evidencia | "Resultado" lleva el comando y su salida textual |
-| Se mide una copia simplificada y no el código real | El spike importa el código del proyecto desde su carpeta |
-| Se acumulan ramas `exp/` | `spike.sh lista` dice cuáles tienen el resultado registrado; borrarlas es decisión de la persona |

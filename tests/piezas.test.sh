@@ -35,15 +35,24 @@ hook true
 is "en la nube, con un chequeo en rojo, no deja terminar" "$code" 2
 has "le muestra a Claude qué falló" "$err" "FAIL suma"
 has "y qué hacer si no puede arreglarlo" "$err" "don't work around it"
+has "le dice en qué intento va y qué pasa después del último" "$err" "try 1 of 3"
 [ -n "$out" ] && ok "la salida común no queda vacía" || bad "la salida común no queda vacía"
 hook true; is "segundo intento: tampoco" "$code" 2
 hook true; is "tercer intento: tampoco" "$code" 2
+has "y dice que es el último" "$err" "try 3 of 3"
 hook true; is "al cuarto se rinde y deja terminar" "$code" 0
 has "y se lo dice a la persona" "$out" '"systemMessage"'
 hook true; is "la cuenta vuelve a empezar" "$code" 2
 echo 'exit 0' > "$R/scripts/check.sh"
 hook true; is "con todo en verde deja terminar" "$code" 0
 [ -e /tmp/check.tries ] && bad "y borra la cuenta" || ok "y borra la cuenta"
+echo 'echo "arrancó la suite"; sleep 30; exit 0' > "$R/scripts/check.sh"
+antes=$SECONDS; export ON_STOP_LIMIT=2; hook true; unset ON_STOP_LIMIT
+is "si los chequeos no terminan antes del límite, no deja terminar" "$code" 2
+[ $((SECONDS - antes)) -lt 15 ] && ok "y los corta" || bad "y los corta: tardó $((SECONDS - antes)) s"
+has "dice que no terminaron y cuál es el límite" "$err" "did not finish in 2 seconds"
+has "y muestra hasta dónde llegaron" "$err" "arrancó la suite"
+rm -f /tmp/check.tries
 
 # --- verify.md: el encabezado se tiene que poder leer como YAML ---
 d=$(sed -n 's/^description: //p' "$P/verify.md" | tr -d '\r')

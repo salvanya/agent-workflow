@@ -347,7 +347,7 @@ case "$cmd" in
   evidencia)
     # The parts of the report, printed where the report is about to be written.
     informe() {
-      echo "informe: lo de arriba va entero, en un bloque de código. Después, en este orden: la suite entera (el comando y los números de su salida), los canarios (qué línea y si lo vieron), lo que quedó sin cubrir y lo que se decidió sin preguntar, con (inferido)."
+      echo "informe: lo de arriba va entero, en un bloque de código. Después, en este orden: la suite entera (el comando y los números de su salida), los canarios, si hubo (qué línea y si lo vieron), lo que quedó sin cubrir y lo que se decidió sin preguntar, con (inferido)."
       echo "informe: si fue un bug, después de los canarios van **Invariante:**, **Hermanos:**, **Llamadores legítimos:** y **Compuertas:**, como en la sección 6 de bug.md."
     }
     echo "rama: $branch"
@@ -367,7 +367,7 @@ case "$cmd" in
     done
     suites=$(mine refactor | wc -l | tr -d ' ')
     if [ "$suites" -gt 0 ]; then echo "suite entera en verde: $suites (la última: \`$(field "$(mine refactor | tail -1)" 8)\`)"
-    else echo "suite entera en verde: 0"; fi
+    else echo "suite entera en verde: 0 con \`refactor\`; si el comando de los ciclos no corre toda la suite, falta correrla"; fi
     [ -z "$pinned" ] || printf '%s\n' "$pinned"
     canaries=$(mine canario | cut -d"$TAB" -f7)
     if [ -n "$canaries" ]; then printf '%s\n' "$canaries" | sed 's/^/canario: /'; else echo "canario: ninguno"; fi

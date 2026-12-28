@@ -108,6 +108,7 @@ has "cuenta los archivos" "$out" "archivos: 2"
 has "lista los archivos" "$out" "src/turnos.js"
 has "dice que no hay docs/estado.md" "$out" "estado.md: no existe"
 has "dice que está lista" "$out" "listo: sí"
+has "dice que lo que se revisó es lo que se integra" "$out" "cambió desde la revisión: nada"
 
 # --- Cambios sin commitear ---
 echo "cambio suelto" >> "$R/src/turnos.js"
@@ -147,6 +148,7 @@ feature "$V" feat/a
 run "$V" estado
 exits "sin revisión termina con 6" 6
 has "dice que no tiene revisión" "$out" "revisión: sin revisión"
+hasnt "y no compara con una que no existe" "$out" "cambió desde la revisión"
 has "y que no está lista" "$out" "listo: no"
 verdict "$V" rechazada
 run "$V" estado
@@ -167,6 +169,11 @@ commit "$V" docs/estado.md "actualiza el estado"
 run "$V" estado
 exits "un commit que solo toca docs/estado.md no invalida la aprobación" 0
 has "dice qué cambió desde la revisión" "$out" "el cambio de la rama es el mismo"
+has "y que el código es el que se revisó" "$out" "cambió desde la revisión: solo docs/estado.md"
+g "$V" switch -q main; commit "$V" src/base.js "avanza la base"; g "$V" switch -q feat/a; g "$V" merge -q --no-edit main
+run "$V" estado
+exits "traer la base no invalida la aprobación" 0
+has "pero ya no es el código que se revisó" "$out" "cambió desde la revisión: entró la base (archivos: 1)"
 commit "$V" src/turnos.js "otro cambio"
 run "$V" estado
 exits "un cambio de código después de la aprobación termina con 6" 6

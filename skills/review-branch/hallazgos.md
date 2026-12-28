@@ -1,6 +1,6 @@
 # Cómo se escribe un hallazgo
 
-Lo leen los dos revisores y el validador. Revisás un cambio ya commiteado: el código que vale es el del commit `hasta`, y el cambio es `git diff <desde> <hasta>`. El árbol de trabajo está en `hasta`, así que los archivos se leen directo. No modificás nada.
+Lo leen el revisor y el validador. Revisás un cambio ya commiteado: el código que vale es el del commit `hasta`, y el cambio es `git diff <desde> <hasta>`. El árbol de trabajo está en `hasta`, así que los archivos se leen directo. No modificás nada.
 
 Si no podés correr un comando que necesitás, no lo reemplaces por una suposición: lo que dependía de él va a "Sin confirmar", con el comando.
 
@@ -13,13 +13,15 @@ Una de cuatro, por lo que pasa si se mergea así:
 | crítico | Daño fuera del código: datos de usuarios expuestos o perdidos, un secreto filtrado, alguien accede a lo que no le corresponde, plata |
 | bloqueante | La rama no hace lo que se pidió o rompe lo que andaba: un criterio `CA-xx` sin cumplir, un "No debe" que puede pasar, un error con entradas normales, un flujo que andaba y deja de andar, una regla de `CLAUDE.md` rota que se puede citar textual, un cambio de comportamiento que nadie pidió |
 | importante | Un error que aparece en un caso borde concreto (decir cuál), un criterio sin un test que lo nombre, un test que no puede fallar, un error que se traga (un `catch` vacío, un error que se registra y se sigue como si nada), un cambio fuera del pedido que no cambia el comportamiento |
-| menor | Claridad, nombres, duplicación chica. No cambia lo que hace el código. Cinco como máximo, los que más ayudan: cada uno puede costar otro commit y otra revisión |
+| menor | Claridad, nombres, duplicación chica. No cambia lo que hace el código. Solo los que valen otro commit |
 
 Si te pasaron el texto de un `REVIEW.md`, dice qué es grave en este proyecto, qué saltear y qué revisar cuando cambia cada parte. Lo que ahí se llama Important es, según lo que cause, crítico o bloqueante; un Nit es menor. Vale sobre esta tabla, salvo para bajar algo crítico.
 
 Si un error es parte de un patrón, es un solo hallazgo que nombra todos los lugares.
 
-Si dudás entre dos, elegí la menor y decí por qué dudaste en "Evidencia".
+Que la entrada sea rara no baja la gravedad si lo que se pierde es un dato o el acceso de un usuario.
+
+Si dudás entre importante y bloqueante, elegí bloqueante: un subagente nuevo lo comprueba y puede bajarlo, mientras que un importante no lo comprueba nadie. Entre otras dos, la menor. En los dos casos decí por qué dudaste en "Evidencia".
 
 ## Formato
 
@@ -53,4 +55,4 @@ Cero hallazgos es una respuesta válida. Todo lo que encuentres va en esta respu
 1. **Leído.** Cada archivo que leíste, con cuántas líneas tiene (`wc -l`) y cuántas leíste.
 2. **Hallazgos**, en el formato de arriba, de mayor a menor gravedad. O "Sin hallazgos".
 3. **Sin confirmar.** Lo que sospechás pero no pudiste confirmar ni descartar, con lo que faltó para hacerlo. No cuenta como hallazgo.
-4. **Qué está bien.** Hasta tres cosas concretas del cambio, con su `archivo:línea`.
+4. **Criterios** (el revisor). La tabla: criterio, resultado y la evidencia (el test con su `archivo:línea`, o el código).

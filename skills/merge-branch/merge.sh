@@ -186,7 +186,7 @@ inspect() {
   [ -n "$loose" ] && say "$(printf '%s\n' "$loose" | indent)"
   git diff --quiet HEAD -- || dirty=1
 
-  local last="" review="" rc rv short
+  local last="" review="" rc rv short n
   [ -f "$log" ] && last=$(awk -v b="$branch" '$3 == b { v = $1 " " $2 } END { print v }' "$log")
   if [ -z "$last" ]; then
     say "revisión: sin revisión"
@@ -195,14 +195,19 @@ inspect() {
     short=$(printf '%s' "$rc" | cut -c1-7)
     if [ "$rc" = "$head" ]; then
       review=$rv; say "revisión: $rv ($short)"
+      say "cambió desde la revisión: nada"
     elif same_change "$rc"; then
       review=$rv; say "revisión: $rv en $short; el cambio de la rama es el mismo: después solo entró la base o cambió docs/estado.md"
+      # Tells whether checks run on the reviewed commit still speak for this one.
+      n=$(git diff --name-only "$rc" HEAD -- . ':(exclude)docs/estado.md' | grep -c .)
+      if [ "$n" -eq 0 ]; then say "cambió desde la revisión: solo docs/estado.md"
+      else say "cambió desde la revisión: entró la base (archivos: $n)"; fi
     else
       say "revisión: la rama cambió después de la revisión ($rv en $short)"
     fi
   fi
 
-  local missing=0 n t
+  local missing=0 t
   mref=""
   for t in ${rref:+"$rref"} "$base"; do
     n=$(git rev-list --count "HEAD..$t")

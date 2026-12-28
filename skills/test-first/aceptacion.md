@@ -34,7 +34,7 @@ La regla frena las herramientas de edición, no un script que escriba en esa car
 
 ## 4. Los ciclos
 
-- El comando de "toda la suite" de los pasos 3 y 4 deja afuera esa carpeta: hasta el final están en rojo, y `refactor` los tomaría por algo que se rompió. Se arma con lo que ofrezca el corredor de tests del proyecto y se anota junto a los otros dos comandos. Es la única suite en rojo que no frena el paso 1.
+- El comando de "toda la suite" deja afuera esa carpeta: hasta el final están en rojo, y `refactor` los tomaría por algo que se rompió. Se arma con lo que ofrezca el corredor de tests del proyecto y se anota junto a los otros dos comandos. Es la única suite en rojo que no frena el paso 1.
 - Si un test de aceptación parece mal, no se toca ni se lo rodea: se dice cuál, por qué, y qué debería decir. Con la persona presente, se pregunta; si no, se publica lo hecho y se dice qué frena.
 - Se resuelve el problema, no los casos que prueban: un caso que solo pasa porque el código reconoce la entrada del test es una falla.
 

@@ -12,7 +12,7 @@ Se lee en el paso 4 de `SKILL.md` solo si el proyecto ya tiene instalada una her
 | `cargo-mutants` | Rust | `.cargo/mutants.toml`; `cargo mutants --version` responde |
 | Infection | PHP | `infection.json*` |
 
-Si no hay ninguna, alcanza con el canario. No se instala una sin que la persona lo pida.
+Si no hay ninguna, alcanza con lo que pide el paso 4. No se instala una sin que la persona lo pida.
 
 ## Correrla
 

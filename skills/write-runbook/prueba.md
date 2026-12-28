@@ -18,7 +18,7 @@ Te dieron la ruta de un runbook: un proceso escrito paso a paso. Tu trabajo es d
 
 ## Qué devolver
 
-En menos de 400 palabras, con esta forma:
+Con esta forma:
 
 ```text
 Leído: <ruta>, <líneas leídas> de <líneas que tiene>

@@ -139,17 +139,3 @@ Con el sí, los archivos de `docs/` que se tocaron se commitean solos, sin otros
 Acá termina: construir el primer paso es otro trabajo.
 
 Terminado cuando la persona vio qué se escribió y qué quedó abierto, y los archivos están commiteados o se dijo por qué no.
-
-## Modos de falla
-
-| Falla | Cómo se evita |
-|---|---|
-| Se pregunta lo que el repo ya contesta | El paso 1 lee antes; un hecho se busca, no se pregunta |
-| Se vuelve a proponer lo que ya se descartó | El paso 1 lee las decisiones y los descartes, y avisa de la contradicción primero |
-| Se adivina lo que nadie contestó | Va a "Preguntas abiertas", con lo que frena. Un supuesto que decide más de un criterio se pregunta |
-| Una pregunta por mensaje, o preguntas sin fin | Rondas con las preguntas independientes juntas, tres como mucho |
-| Pasos por capa, que no muestran nada hasta el final | La pregunta "¿qué se puede mostrar?" en cada paso |
-| Criterios que no pueden fallar ("funciona bien") | "Cómo se verifica" dice qué se vería si no se cumple, y `comprobar` avisa de las palabras vagas |
-| Un código reutilizado o renumerado | El código sale del script, y `comprobar` lo marca como problema |
-| Se cambia la especificación y no queda rastro | `comprobar` pide la fila nueva del historial |
-| Se empieza a construir | La skill termina con la especificación commiteada |

@@ -71,13 +71,15 @@ Terminado cuando `estado.md: cambió en esta rama` o se dijo por qué no había 
 
 ### 4. Chequeos
 
-Correr en la rama, como quedó, los chequeos de "Herramientas y comandos" de `CLAUDE.md`: tests, lint, formato en modo de revisión y chequeo de tipos, más `bash .claude/agent-workflow/check-docs.sh` si existe. Instalar dependencias y levantar el entorno no son chequeos. Si no hay `CLAUDE.md` con comandos, los que el proyecto define (`package.json`, `Makefile`, `pyproject.toml`). Se corren aunque la revisión ya los haya corrido: el árbol pudo cambiar al traer la base.
+`bash "${CLAUDE_SKILL_DIR}/merge.sh" estado`. Si dice `cambió desde la revisión: nada` o `solo docs/estado.md`, y la salida de los chequeos sobre ese código está en esta conversación, no se vuelven a correr: darían lo mismo. Alcanza con `bash .claude/agent-workflow/check-docs.sh`, si existe, y el resumen usa la salida que ya está. En cualquier otro caso (entró la base, la revisión fue en otra conversación), van todos.
+
+Correr en la rama, como quedó, los chequeos de "Herramientas y comandos" de `CLAUDE.md`: tests, lint, formato en modo de revisión y chequeo de tipos, más `bash .claude/agent-workflow/check-docs.sh` si existe. Instalar dependencias y levantar el entorno no son chequeos. Si no hay `CLAUDE.md` con comandos, los que el proyecto define (`package.json`, `Makefile`, `pyproject.toml`).
 
 Si alguno da FAIL, no se integra: se informa la falla y se arregla en la rama. Ese arreglo cambia el código, así que el cambio se revisa de nuevo.
 
-Después, `bash "${CLAUDE_SKILL_DIR}/merge.sh" estado` otra vez. Tiene que terminar con 0; si no, volver al paso 1. Anotar `hasta`: es el commit que se va a publicar.
+Si se arregló o se commiteó algo, `estado` otra vez. Tiene que terminar con 0; si no, volver al paso 1. Anotar `hasta`: es el commit que se va a publicar.
 
-Terminado cuando cada chequeo dio PASS o NO CORRIDO con su motivo, y `estado` terminó con 0 después de correrlos.
+Terminado cuando cada chequeo dio PASS o NO CORRIDO con su motivo, y el último `estado` terminó con 0.
 
 ### 5. Con pull request: publicar y abrirlo
 
@@ -100,6 +102,9 @@ Solo si `camino` dice `pull request`. No hace falta otra pregunta: la decisión 
 
    ## Decisiones
    <las que se tomaron sin preguntar, con su motivo> | Ninguna
+
+   ## Problemas del entorno
+   <lo que frenó o hizo dar una vuelta: un permiso, una herramienta que falta, un servicio caído, y qué lo arreglaría> | Ninguno
 
    ## Riesgo
    <qué se rompe si esto está mal y a quién le toca; las marcas de "inferido"; lo que no se verificó>
@@ -163,16 +168,3 @@ Queda por hacer: <borrar la rama remota, borrar el worktree, o nada>
 Un worktree no se borra acá: "Git" de `CLAUDE.md` dice qué revisar antes.
 
 Terminado cuando `integrar` terminó con 0 y el informe se mostró, o se dijo por qué no se integró.
-
-## Modos de falla
-
-| Falla | Cómo se evita |
-|---|---|
-| Se integra algo distinto de lo que se revisó | `merge.sh` compara lo que aporta la rama con lo que se aprobó; `integrar` solo acepta el commit de la pregunta |
-| Dos ramas que andaban por separado rompen la base al juntarse | La base se trae a la rama y los chequeos corren sobre ese resultado; la base solo avanza a ese mismo commit |
-| La base cambia sin que una persona lo decida | Con pull request, el merge es de ella; directo, una pregunta con el resumen, y antes no hay push ni cambio en la base |
-| La persona aprueba un pull request que no puede juzgar | El cuerpo dice cómo se probó, qué se decidió, el riesgo y cómo deshacerlo |
-| El push falla y la base local queda adelantada | Primero se publica; la base local avanza después |
-| Se saltea una protección para destrabar | Nunca `--force`, `-D` ni `--no-verify`: si algo se niega, se informa y se frena |
-| Un conflicto se resuelve a ciegas | Si no está claro, `git merge --abort` y se pregunta; lo que se resuelve se revisa de nuevo |
-| Dos ramas se pisan en `docs/estado.md` | Se actualiza al final, con la base ya adentro; en un conflicto, cada rama conserva su fila y recibe las de las demás |

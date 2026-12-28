@@ -1,6 +1,6 @@
 # Llevar código que ya existe a puertos y adaptadores
 
-Se lee en el paso 2 de `design-ports`, antes de proponer, cuando el trabajo mueve código que ya anda. El comportamiento no cambia: lo que hoy responde el sistema, lo responde igual al terminar. La propuesta del paso 3 lo dice, y nombra los pasos de acá.
+Se lee antes de proponer, cuando el trabajo mueve código que ya anda. El comportamiento no cambia: lo que hoy responde el sistema, lo responde igual al terminar. La propuesta lo dice, y nombra los pasos de acá.
 
 ## 1. Fijar lo que hace hoy
 
@@ -10,7 +10,7 @@ Con `agent-workflow:test-first` son tests que pasan sin cambiar código: se regi
 
 Si la entrada no se puede levantar desde un test (arranca sola al importarla), lo único que se cambia antes es exportar la función que la arma. Se comprueba corriendo la suite que ya hay y va en su propio commit `refactor:`, sin `ciclo.sh refactor`, que pide un ciclo cerrado.
 
-Un comportamiento que parece un bug va al punto 8 de la propuesta. No se arregla acá: sería cambiar comportamiento en medio de un cambio de forma. Si la persona pide arreglarlo, va en su propio ciclo y su propio commit `fix:`, después de mover.
+Un comportamiento que parece un bug va en la propuesta, con las fallas que ya estaban. No se arregla acá: sería cambiar comportamiento en medio de un cambio de forma. Si la persona pide arreglarlo, va en su propio ciclo y su propio commit `fix:`, después de mover.
 
 ## 2. Una rebanada
 

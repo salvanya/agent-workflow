@@ -22,10 +22,12 @@ Comparar con `diff --strip-trailing-cr`: en Windows la copia de trabajo puede te
 | Los dos, y se contradicen | Se pregunta. Recomendada: la del equipo |
 | Un archivo que la plantilla suma | Entra. Si el repo ya tiene uno propio en esa ruta, vale la fila de los hooks de [existentes.md](existentes.md) |
 
-Tres casos aparte:
+Casos aparte:
 
 - **Cómo entra una rama a la principal.** Hasta la 0.20 la plantilla integraba sin pull request; desde la 0.21, con remoto en GitHub, por pull request. Cambia cómo trabaja el equipo: se pregunta aunque no haya tocado esas líneas. Recomendada: pull request. Si elige seguir como hoy, vale "Sin pull request" de [datos.md](datos.md).
 - **Las filas de "Carpetas del código"** de `docs/README.md`, que la plantilla ya no trae: se muestran y se pregunta si se borran. Recomendada: sí, salvo una fila que diga algo que el código no muestra.
+- **Superpowers.** Hasta la 0.21 la plantilla activaba ese plugin para todos y traía una sección con cómo usarlo; desde la 0.22 no, porque suma pasos fijos a cada pedido y en la mayoría encarece sin mejorar el resultado. En un repo que ya lo tiene se conservan las tres cosas (la entrada de `enabledPlugins`, la sección de `CLAUDE.md` y la fila de `docs/README.md`), se cuenta el cambio y se pregunta. Recomendada: dejarlo si el equipo lo usa. Sin él, las tres salen juntas; `.worktrees/` pasa a "Inicio de sesión".
+- **`test-reminder.sh`**, que la plantilla ya no trae: el archivo y su entrada `Edit|Write` de `settings.json` se proponen sacar juntos. Si el equipo lo cambió, se pregunta. Recomendada: dejarlo.
 - **Las piezas de [sesiones-largas.md](sesiones-largas.md)** que falten se ofrecen en la misma ronda, como en una instalación nueva.
 
 El estado de git se resuelve con la tabla "Estado de git" de `existentes.md`. La rama es `chore/agent-workflow-<versión nueva>`.

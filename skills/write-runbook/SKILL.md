@@ -97,9 +97,9 @@ Lanzar un subagente `general-purpose` con este pedido y nada más, sin contarle 
 Leé <ruta absoluta de ${CLAUDE_SKILL_DIR}/prueba.md> y seguilo. El runbook es <ruta absoluta del runbook>.
 ```
 
-Con su reporte, en cada corrida:
+Es una sola prueba: repetirla con otro subagente trae preguntas nuevas, no menos. Con su reporte:
 
-1. Confirmar cada cita con un comando por cita, sin encadenar: `grep -nF -- '<la línea citada>' <runbook>`. Una pregunta que dice "falta" no tiene cita: se lee el paso. Comparar las líneas que dice haber leído con `wc -l <runbook>`: una de diferencia es el final del archivo; si leyó menos, la lectura se cortó y esa corrida se repite. Se descarta una pregunta si cita una línea que no existe, si repite algo que ya está en "Preguntas abiertas", si el documento ya la contesta en otra línea o si es sobre el entorno del subagente y no sobre el documento.
+1. Confirmar cada cita con un comando por cita, sin encadenar: `grep -nF -- '<la línea citada>' <runbook>`. Una pregunta que dice "falta" no tiene cita: se lee el paso. Comparar las líneas que dice haber leído con `wc -l <runbook>`: una de diferencia es el final del archivo; si leyó menos, la lectura se cortó y se repite. Se descarta una pregunta si cita una línea que no existe, si repite algo que ya está en "Preguntas abiertas", si el documento ya la contesta en otra línea o si es sobre el entorno del subagente y no sobre el documento.
 2. Clasificar cada pregunta:
 
    | La respuesta | Qué se hace |
@@ -108,11 +108,10 @@ Con su reporte, en cada corrida:
    | Depende del caso | Ese paso es una decisión: se marca y se le pone su "Por defecto" |
    | No la sabe nadie | Va a "Preguntas abiertas" |
 
-3. Escribir en "Última prueba de huecos" la fecha y cuántas preguntas trajo cada corrida, contadas del reporte, también las descartadas (`2026-12-21, 3 corridas: 7, 5 y 6 preguntas`).
-4. Si alguna pregunta cambió lo que hace un paso (un comando, el orden, una comprobación, un control), repetir con un subagente nuevo. Tres corridas como mucho: lo que se cambie después de la tercera queda sin probar, y se dice en el paso 6.
-5. `comprobar` de nuevo.
+3. Escribir en "Última prueba de huecos" la fecha y cuántas preguntas trajo, también las descartadas (`2026-12-21, 7 preguntas`).
+4. `comprobar` de nuevo.
 
-Terminado cuando una corrida no trae preguntas que cambien un paso, o ya se hicieron tres.
+Terminado cuando cada pregunta está contestada en el documento, en "Preguntas abiertas" o descartada con su razón.
 
 ### 6. Mostrar y cerrar
 
@@ -121,7 +120,7 @@ El mensaje, en este orden:
 1. Los pasos: nombre, tipo y dónde hay un control humano.
 2. Qué salió de la evidencia, qué de las respuestas de la persona y cada `(inferido)`, uno por uno.
 3. Las preguntas abiertas.
-4. La prueba de huecos: cuántas corridas, cuántas preguntas en cada una, cuántas se descartaron y qué se cambió después de la última, que quedó sin probar.
+4. La prueba de huecos: cuántas preguntas trajo, cuántas se descartaron y qué se cambió por ellas, que queda sin probar hasta que alguien haga el proceso.
 5. Una sola pregunta: si queda así. Dice qué se commitea con el sí, y en qué rama.
 
 Con el sí, el runbook, y `docs/README.md` si se tocó, se commitean solos, sin otros cambios, según "Git" de `CLAUDE.md`. Si la rama principal no admite commits directos, van en una rama nueva `docs/<nombre>`, con el nombre del runbook tal cual (`docs/sacar-version`). Si las reglas del proyecto no dejan commitear ahora, quedan sin commitear y se dice.
@@ -129,16 +128,3 @@ Con el sí, el runbook, y `docs/README.md` si se tocó, se commitean solos, sin 
 Acá termina: hacer el proceso es otro trabajo.
 
 Terminado cuando la persona vio qué quedó escrito y qué quedó abierto, y los archivos están commiteados o se dijo por qué no.
-
-## Modos de falla
-
-| Falla | Cómo se evita |
-|---|---|
-| Se escribe el proceso ideal y no el que se hace | El paso 2 parte de la última corrida real, con evidencia |
-| Falta lo que la persona hace de memoria | El paso 3 pregunta siempre por lo que no deja rastro |
-| Se "mejora" el proceso al escribirlo | Un cambio va como pregunta, no como paso |
-| Quien lo sigue publica o borra sin que nadie mire | Control humano antes de lo que no se puede deshacer; `comprobar` avisa si falta |
-| El documento solo lo entiende quien lo escribió | Lo prueba un subagente que no vio nada más |
-| Las fallas se repiten cada vez | Cada descuido queda en "Dónde se traba", con qué se cambió |
-| Una credencial queda copiada en el repo | Se nombra dónde está; `comprobar` avisa si ve una |
-| Se da por probado lo que nadie siguió | Queda en `borrador` hasta una corrida completa solo con el documento |
