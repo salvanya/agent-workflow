@@ -13,7 +13,11 @@ Una de cuatro, por lo que pasa si se mergea así:
 | crítico | Daño fuera del código: datos de usuarios expuestos o perdidos, un secreto filtrado, alguien accede a lo que no le corresponde, plata |
 | bloqueante | La rama no hace lo que se pidió o rompe lo que andaba: un criterio `CA-xx` sin cumplir, un "No debe" que puede pasar, un error con entradas normales, un flujo que andaba y deja de andar, una regla de `CLAUDE.md` rota que se puede citar textual, un cambio de comportamiento que nadie pidió |
 | importante | Un error que aparece en un caso borde concreto (decir cuál), un criterio sin un test que lo nombre, un test que no puede fallar, un error que se traga (un `catch` vacío, un error que se registra y se sigue como si nada), un cambio fuera del pedido que no cambia el comportamiento |
-| menor | Claridad, nombres, duplicación chica. No cambia lo que hace el código |
+| menor | Claridad, nombres, duplicación chica. No cambia lo que hace el código. Cinco como máximo, los que más ayudan: cada uno puede costar otro commit y otra revisión |
+
+Si te pasaron el texto de un `REVIEW.md`, dice qué es grave en este proyecto, qué saltear y qué revisar cuando cambia cada parte. Lo que ahí se llama Important es, según lo que cause, crítico o bloqueante; un Nit es menor. Vale sobre esta tabla, salvo para bajar algo crítico.
+
+Si un error es parte de un patrón, es un solo hallazgo que nombra todos los lugares.
 
 Si dudás entre dos, elegí la menor y decí por qué dudaste en "Evidencia".
 

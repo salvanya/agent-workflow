@@ -19,9 +19,20 @@ for v in $(versions "$ROOT/.claude-plugin/plugin.json") $(versions "$ROOT/.claud
 done
 [ "$n" -eq 3 ] && ok "los manifiestos tienen tres versiones" || bad "se esperaban tres versiones en los manifiestos y hay $n"
 
+# Lo que no se puede deshacer está prohibido, y nada pregunta: una pregunta en el repo deja
+# esperando a una sesión en la que no hay nadie.
+settings="$ROOT/skills/setup-repo/template/.claude/settings.json"
+deny=$(tr -d '\r' < "$settings" | awk '/"deny": \[/ { on = 1; next } on && /\]/ { exit } on')
+for r in "git * --hard*" "git clean *" "git checkout -- *" "git checkout ." "git restore *" "git stash drop*" "git stash clear*" "gh pr merge *" "gh api *merge*" "git push --force*" "git branch -D *"; do
+  case "$deny" in *"\"Bash($r)\""*) ok "settings.json prohíbe $r" ;; *) bad "settings.json no prohíbe $r" ;; esac
+done
+grep -q '"ask"' "$settings" && bad "settings.json tiene reglas ask" || ok "settings.json no tiene reglas ask"
+
 while IFS= read -r f; do
   name=${f#"$ROOT/"}
-  bash -n "$f" 2>/dev/null && ok "$name: bash lo puede leer" || bad "$name: error de sintaxis"
+  # Un molde de piezas/ lleva texto entre < > por completar: se lee como queda con un comando en cada hueco.
+  case "$name" in */piezas/*) fill='s/<[^<>]*>/true/g' ;; *) fill='' ;; esac
+  sed "$fill" "$f" | bash -n 2>/dev/null && ok "$name: bash lo puede leer" || bad "$name: error de sintaxis"
   # tr y no grep: en Windows, grep descarta los retornos de carro antes de buscar.
   [ "$(tr -cd '\r' < "$f" | wc -c)" -eq 0 ] && ok "$name: finales de línea LF" || bad "$name: tiene finales CRLF"
 done < <(find "$ROOT/skills" "$ROOT/tests" -name '*.sh' | sort)

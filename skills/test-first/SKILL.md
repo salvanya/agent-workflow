@@ -1,6 +1,6 @@
 ---
 name: test-first
-description: Use when production code is about to be written or changed and its behaviour can be tested: implementing a step or an acceptance criterion of the specification, adding a feature, changing what the code does, or fixing a bug. Also when the user asks for TDD, test-first, red-green-refactor or "a test that reproduces it". Not for writing the specification, a spike or other throwaway code, configuration or wiring with no behaviour of its own, a rename, or documentation.
+description: Use when production code is about to be written or changed and its behaviour can be tested: implementing a step or an acceptance criterion of the specification, adding a feature, changing what the code does, or fixing a bug. Also when the user asks for TDD, test-first, red-green-refactor, acceptance tests before the code or "a test that reproduces it". Not for writing the specification, a spike or other throwaway code, configuration or wiring with no behaviour of its own, a rename, or documentation.
 ---
 
 # Construir con el test primero
@@ -28,6 +28,7 @@ Los comandos son de bash; en Windows se corren en Git Bash. `ciclo.sh` va últim
 
 - **Los comportamientos**, en el orden en que se van a construir: los criterios del pedido que figuran "sin test". Un criterio que dice más de una cosa (dos resultados, o un resultado y un "No debe") se parte: cada comportamiento es un ciclo, con el mismo código. Si el pedido no tiene criterio escrito, cada comportamiento se escribe en una oración (dado, cuando, entonces) y se muestra antes del primer test.
 - **Si el pedido es un bug**, leer ahora [bug.md](bug.md): cambia qué se hace antes del primer rojo y suma compuertas antes de cerrar.
+- **Si el trabajo es grande, la persona no va a estar mientras se construye, o pide tests de aceptación**, leer ahora [aceptacion.md](aceptacion.md): esos se escriben todos juntos, los revisa ella y quedan fijos antes del primer ciclo.
 - **Los comandos**: el que corre toda la suite y el que corre un archivo de tests, de "Herramientas y comandos" de `CLAUDE.md` o de lo que usa el proyecto (`package.json`, `Makefile`, la integración continua). Los ciclos usan el de toda la suite si tarda segundos; si no, el de un archivo.
 - Correr toda la suite antes de empezar. Si ya hay un test en rojo, se dice cuál y se pregunta antes de seguir.
 - La rama, según "Git" de `CLAUDE.md`, antes del primer test.
@@ -48,7 +49,7 @@ Terminado cuando cada comportamiento tiene su borde y, si había que elegir, la 
 
 ### 3. Un ciclo por comportamiento
 
-El test siguiente se escribe recién cuando el anterior quedó en verde: lo que enseña un ciclo cambia el test que sigue.
+El test siguiente se escribe recién cuando el anterior quedó en verde: lo que enseña un ciclo cambia el test que sigue. Los de aceptación ya están escritos y no cuentan.
 
 **Rojo**
 
@@ -139,7 +140,8 @@ Terminado cuando el informe tiene la tabla, la suite corrida y lo que quedó sin
 | El código se escribe antes que el test | `rojo` no corre si hay código cambiado |
 | El rojo no se vio, o falló por otra cosa | `rojo` busca la falla que se escribió antes de correrlo |
 | El test se afloja para que pase | `verde` frena si el test cambió después del rojo |
-| Todos los tests primero y después todo el código | Un ciclo por comportamiento |
+| Todos los tests primero y después todo el código | Un ciclo por comportamiento; juntos van solo los de aceptación, que son pocos y los revisa la persona |
+| El código se acomoda a los tests de aceptación, o al revés | Quedan fijos desde que la persona los aprobó, y al cerrar se compara la carpeta con ese commit |
 | Tests que no miran nada, o que pasaron de entrada | El canario: una línea rota tiene que ponerlos en rojo |
 | El verde trae de más, o rompe otra cosa | El cambio más chico, y `refactor` con toda la suite en cada ciclo |
 | Se informa lo que no se corrió | La tabla sale del registro de `ciclo.sh`, no de la memoria |

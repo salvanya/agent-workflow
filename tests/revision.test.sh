@@ -238,5 +238,37 @@ g "$A" switch -q feat/x
 run "$A" alcance
 hasnt "si la base local y la del remoto se separaron, no elige la del remoto" "$out" "se mide desde origin/main"
 
+# --- La revisión anterior de la rama: la segunda mira lo que cambió desde ahí ---
+new otra-vez
+O="$TMP/otra-vez"
+g "$O" switch -q -c feat/a
+commit "$O" src/a.js "primer cambio"
+commit "$O" src/b.js "segundo cambio"
+run "$O" alcance
+has "sin veredicto previo, lo dice" "$out" "revisión anterior: ninguna"
+reg "$O" rechazada
+before=$(git -C "$O" rev-parse HEAD)
+commit "$O" src/a.js "arreglo"
+g "$O" switch -q main
+commit "$O" ajeno.txt "cambio en main"
+g "$O" switch -q feat/a
+g "$O" merge -q --no-edit main
+run "$O" alcance
+has "nombra el veredicto y el commit anteriores" "$out" "revisión anterior: rechazada $before"
+has "cuenta lo que la rama cambió desde entonces" "$out" "cambió desde entonces: 1"
+after=${out#*cambió desde entonces}
+has "y lista el archivo del arreglo" "$after" "src/a.js"
+hasnt "sin el que no cambió" "$after" "src/b.js"
+hasnt "ni el que trajo la base" "$after" "ajeno.txt"
+has "el rango entero sigue a la vista" "$out" "archivos: 2"
+g "$O" switch -q -c feat/otra
+run "$O" alcance
+has "el veredicto de otra rama no cuenta" "$out" "revisión anterior: ninguna"
+g "$O" switch -q feat/a
+g "$O" reset -q --hard main
+commit "$O" src/c.js "la rama se rehízo"
+run "$O" alcance
+has "si el commit revisado ya no está en la rama, se revisa entera" "$out" "revisión anterior: ninguna que sirva"
+
 echo
 if [ "$fails" -eq 0 ]; then echo "Todo bien."; else echo "$fails fallas."; exit 1; fi

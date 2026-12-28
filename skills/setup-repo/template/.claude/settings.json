@@ -6,16 +6,20 @@
       "Bash(git push * --force*)",
       "Bash(git push * -f*)",
       "Bash(git branch -D *)",
-      "Read(**/.env)",
-      "Read(**/.env.*)",
-      "Read(~/.ssh/**)"
-    ],
-    "ask": [
-      "Bash(git reset --hard*)",
+      "Bash(git * --hard*)",
       "Bash(git clean *)",
       "Bash(git checkout -- *)",
       "Bash(git checkout .)",
-      "Bash(git restore *)"
+      "Bash(git restore *)",
+      "Bash(git stash drop*)",
+      "Bash(git stash clear*)",
+      "Bash(git worktree remove --force*)",
+      "Bash(git worktree remove -f*)",
+      "Bash(gh pr merge *)",
+      "Bash(gh api *merge*)",
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Read(~/.ssh/**)"
     ]
   },
   "enabledPlugins": {

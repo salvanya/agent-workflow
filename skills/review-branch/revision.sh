@@ -14,6 +14,9 @@
 #   local branch called main or master, else the main branch of origin. It never guesses.
 #   When the local base is behind its remote branch (no fetch is done here), the range starts
 #   at the remote one: what is already published there is not this branch's work.
+# - alcance also prints the last verdict the branch got, when that commit is still in it, and the
+#   files whose content on the branch changed since: a second review reads those. What only the
+#   base brought in is left out.
 # - registrar refuses when HEAD is no longer the reviewed commit: a verdict is about the code the
 #   reviewers read. It appends "<commit> <veredicto> <rama> <fecha>" to agent-workflow/revisiones inside
 #   the git folder shared by every worktree. It writes nothing in the working tree.
@@ -100,6 +103,8 @@ case $cmd in
     fi
     files=$(git diff --name-status "$since" HEAD)
     loose=$(git status --short)
+    prev=""
+    [ -f "$log" ] && prev=$(awk -v b="$branch" '$3 == b { v = $2 " " $1 } END { print v }' "$log")
     echo "rama: $branch"
     echo "base: $base ($from)"
     echo "desde: $since"
@@ -107,6 +112,19 @@ case $cmd in
     echo "commits: $commits"
     echo "archivos: $(printf '%s\n' "$files" | grep -c .)"
     printf '%s\n' "$files" | sed 's/^/  /'
+    if [ -z "$prev" ]; then
+      echo "revisión anterior: ninguna"
+    elif ! git merge-base --is-ancestor "${prev#* }" HEAD 2>/dev/null; then
+      echo "revisión anterior: ninguna que sirva: el commit revisado ($prev) ya no está en la rama"
+    else
+      old=${prev#* }
+      # The files of the branch, now or at that commit: a change undone since then counts too.
+      own=$( { git diff --name-only "$since" HEAD; git diff --name-only "$(git merge-base "$since" "$old")" "$old"; } | sort -u)
+      moved=$(git diff --name-only "$old" HEAD | grep -Fx -e "$own")
+      echo "revisión anterior: $prev"
+      echo "cambió desde entonces: $(printf '%s\n' "$moved" | grep -c .)"
+      [ -n "$moved" ] && printf '%s\n' "$moved" | sed 's/^/  /'
+    fi
     echo "sin commitear: $(printf '%s\n' "$loose" | grep -c .)"
     [ -n "$loose" ] && printf '%s\n' "$loose" | sed 's/^/  /'
     if [ ! -f docs/estado.md ]; then

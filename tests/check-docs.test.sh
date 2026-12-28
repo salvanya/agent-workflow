@@ -102,29 +102,16 @@ run "$TMP/seccion-de-mas"
 rejects "una sección que el índice nombra y la especificación no tiene, falla"
 has "nombra la sección de más" "$out" "Arquitectura"
 
-# --- Índice: carpetas del código ---
+# --- Las carpetas del código no van en el índice: el código las muestra solo ---
 new_repo "$TMP/carpetas"
-mkdir -p "$TMP/carpetas/src" "$TMP/carpetas/tests" "$TMP/carpetas/node_modules/x" "$TMP/carpetas/.oculta"
+mkdir -p "$TMP/carpetas/src" "$TMP/carpetas/tests"
 echo x > "$TMP/carpetas/src/a.py"; echo x > "$TMP/carpetas/tests/t.py"
-echo x > "$TMP/carpetas/node_modules/x/i.js"; echo x > "$TMP/carpetas/.oculta/f"
-echo "node_modules/" > "$TMP/carpetas/.gitignore"
-row "$TMP/carpetas/docs/README.md" "Carpetas del c" '| `src/` | El código de la aplicación |'
 run "$TMP/carpetas"
-rejects "una carpeta con archivos que el índice no nombra, falla"
-has "nombra la carpeta que falta" "$out" "tests"
-hasnt "una carpeta nombrada en el índice pasa" "$out" "src"
-hasnt "una carpeta ignorada por git no se exige" "$out" "node_modules"
-hasnt "una carpeta oculta no se exige" "$out" ".oculta"
-hasnt "docs/ no se exige como carpeta del código" "$out" '"docs"'
-row "$TMP/carpetas/docs/README.md" "Carpetas del c" '| `tests/` | Los tests |'
+passes "carpetas de código que el índice no nombra pasan"
+if grep -q 'Carpetas del código' "$TEMPLATE/docs/README.md"; then bad "la plantilla describe las carpetas del código"; else ok "la plantilla no describe las carpetas del código"; fi
+printf '\n## Carpetas del código\n\n| Carpeta | Qué tiene |\n|---|---|\n| `lib/` | Ya no está |\n' >> "$TMP/carpetas/docs/README.md"
 run "$TMP/carpetas"
-passes "con todas las carpetas nombradas, pasa"
-
-new_repo "$TMP/carpeta-fantasma"
-row "$TMP/carpeta-fantasma/docs/README.md" "Carpetas del c" '| `lib/` | Código compartido |'
-run "$TMP/carpeta-fantasma"
-rejects "una carpeta que el índice nombra y no existe, falla"
-has "nombra la carpeta que no existe" "$out" "lib"
+passes "un repo que conserva la tabla de carpetas de una versión anterior pasa"
 
 # --- decisiones.md ---
 new_repo "$TMP/dec"

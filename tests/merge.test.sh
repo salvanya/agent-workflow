@@ -447,6 +447,71 @@ if [ -f "$W/src/a.js" ]; then ok "y sus archivos quedan al día"; else bad "y su
 is "no borra la rama, que el worktree usa" "$(g "$W" branch --list feat/a | tr -d ' +*')" "feat/a"
 has "avisa que la rama sigue por el worktree" "$out" "rama local: sigue: la usa el worktree"
 
+# --- Con el remoto en GitHub: la base se integra por pull request ---
+# github <repo>: un origin cuya dirección es de GitHub y que en realidad es una carpeta de al lado.
+github() {
+  remote "$1"
+  g "$1" config remote.origin.url "${2:-https://github.com/acme/turnos.git}"
+  g "$1" config "url.$1.git.insteadOf" "${2:-https://github.com/acme/turnos.git}"
+}
+new gh
+G="$TMP/gh"
+github "$G"
+feature "$G" feat/a
+run "$G" publicar "$(sha "$G")"
+exits "publicar sin revisión aprobada termina con 6" 6
+is "y no publica la rama" "$(git -C "$G.git" branch --list feat/a)" ""
+approve "$G"
+tip=$(sha "$G"); old=$(sha "$G" main)
+run "$G" estado
+exits "con el remoto en GitHub, una rama lista termina con 0" 0
+has "dice que va por pull request" "$out" "camino: pull request"
+run "$G" integrar "$tip"
+exits "integrar con el remoto en GitHub termina con 15" 15
+has "y dice cómo sigue" "$out" "pull request"
+is "sin mover la base del remoto" "$(git -C "$G.git" rev-parse main)" "$old"
+is "ni la local" "$(sha "$G" main)" "$old"
+run "$G" publicar "$(sha "$G" HEAD~1)"
+exits "publicar otro commit que el actual termina con 8" 8
+run "$G" publicar "$tip"
+exits "publicar una rama lista termina con 0" 0
+is "publica la rama" "$(git -C "$G.git" rev-parse feat/a)" "$tip"
+is "y no la base" "$(git -C "$G.git" rev-parse main)" "$old"
+is "sigue en la rama" "$(now "$G")" "feat/a"
+is "la rama sigue a su copia remota" "$(g "$G" rev-parse --abbrev-ref 'feat/a@{upstream}')" "origin/feat/a"
+has "dice qué publicó" "$out" "publicada: origin/feat/a"
+has "da la dirección para abrir el pull request" "$out" "https://github.com/acme/turnos/compare/main...feat/a?expand=1"
+g "$G" commit -q --amend -m "reescrito"
+approve "$G"
+run "$G" publicar "$(sha "$G")"
+exits "si la rama remota tiene otra historia, no la fuerza: termina con 13" 13
+is "y la rama remota queda como estaba" "$(git -C "$G.git" rev-parse feat/a)" "$tip"
+
+new ghssh
+Z="$TMP/ghssh"
+github "$Z" "git@github.com:acme/turnos.git"
+feature "$Z" feat/a
+approve "$Z"
+run "$Z" publicar "$(sha "$Z")"
+has "con la dirección SSH, la del pull request es la misma" "$out" "https://github.com/acme/turnos/compare/main...feat/a?expand=1"
+run "$Z" estado --directo
+has "--directo es para el equipo que mergea sin pull request" "$out" "camino: directo (--directo)"
+run "$Z" publicar --directo "$(sha "$Z")"
+exits "publicar con --directo termina con 5" 5
+run "$Z" integrar --directo "$(sha "$Z")"
+exits "integrar --directo con el remoto en GitHub termina con 0" 0
+is "y avanza la base" "$(git -C "$Z.git" rev-parse main)" "$(sha "$Z" main)"
+
+new sin-gh
+A="$TMP/sin-gh"
+remote "$A"
+feature "$A" feat/a
+approve "$A"
+run "$A" estado
+has "con un remoto que no es GitHub, el camino es directo" "$out" "camino: directo"
+run "$A" publicar "$(sha "$A")"
+exits "publicar con un remoto que no es GitHub termina con 15" 15
+
 # --- Junto con revision.sh: el registro que escribe uno lo lee el otro ---
 new junto
 U="$TMP/junto"

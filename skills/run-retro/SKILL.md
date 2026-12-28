@@ -29,6 +29,8 @@ Tres comandos, cada uno solo, sin encadenarle ni filtrarle nada:
 - `bash "${CLAUDE_SKILL_DIR}/retro.sh" instrucciones`: lo que el proyecto tiene escrito para el agente: cuánto pesa, las líneas con fecha y su edad, las rutas que nombran y no existen, y lo que ya se descartó.
 - `bash "${CLAUDE_SKILL_DIR}/retro.sh" chequeos`: lo que corre solo (CI, hooks), los comandos escritos que no existen y los chequeos que nada corre.
 
+Si la persona pide mirar varios pull requests y no un trabajo, leer [pull-requests.md](pull-requests.md).
+
 Si la sesión empezó después del trabajo, o se compactó, la conversación no lo cubre entero: anotar qué parte no se vio.
 
 Terminado cuando se tienen las tres salidas y se sabe qué parte del trabajo cubre la conversación.
@@ -69,6 +71,7 @@ El destino es la primera fila que se cumple:
 | Una regla que ya estaba escrita y no se cumplió | No se escribe otra. Si la regla está bien, un chequeo; si no hay chequeo posible, nada. Se reescribe solo si estaba mal o no se entendía, nunca para que admita lo que se hizo. El código que la incumple va a "Del producto" |
 | Se puede comprobar con un comando (un formato, un nombre, un archivo en su lugar) | Un chequeo: un test, una regla del linter o un comando |
 | Un chequeo suelto, o un repo sin guardrail | Se conecta: a "Verificación", a un hook o a la CI |
+| Un error que solo se ve leyendo el cambio, y el repo tiene `REVIEW.md` | Una línea ahí: qué revisar cuando cambia esa parte |
 | Es del producto: qué hace el sistema, qué significa una palabra | La especificación, o `docs/decisiones.md` si cumple su vara |
 | Vale para una sola tarea o una sola área | El documento de esa tarea en `docs/`, con su fila en el índice |
 | Un criterio que vale en cualquier tarea del proyecto | Una línea en la sección de `CLAUDE.md` que corresponda, con `(agregada aaaa-mm-dd)` |
@@ -121,6 +124,7 @@ Terminado cuando la persona contestó.
 
 - **Dónde.** En la rama del trabajo si todavía no se integró; si ya se revisó, el cambio deja sin efecto esa aprobación y se avisa. Si el trabajo ya está integrado y la rama principal no admite commits directos, en una rama nueva `chore/retro-<aaaa-mm-dd>`. La rama se elige antes de editar.
 - **Qué.** Solo los números aprobados, con el texto que se mostró. Si la persona cambió un texto, se escribe el suyo. Si un cambio aprobado no se puede aplicar como se mostró, no se aplica una parte: se vuelve a la persona con lo que pasó.
+- **Lo que está protegido.** Si `.claude/settings.json` niega editar el destino (los hooks, la configuración, `scripts/check.sh`), es a propósito: deciden si un trabajo pasa. No se busca otra forma de escribirlo: se le deja a la persona el texto exacto y dónde va, y cuenta como aplicado cuando ella lo dice.
 - **Un chequeo se prueba, antes de `git add`.** Se corre sobre el estado actual. Después se planta el caso que lo originó, se ve que falla, se deshace y se vuelve a correr. Si el caso vive en el historial (un mensaje de commit), se planta con un commit vacío y se deshace con `git reset --soft HEAD~1`. Un chequeo que no se vio fallar no se commitea, y se dice.
 - **Lo rechazado.** Una propuesta rechazada con un motivo va como fila a "Descartado" de `docs/estado.md`, si el proyecto tiene esa tabla: qué se propuso y por qué no. Si el motivo es "todavía no", la fila dice hasta cuándo. Sin motivo no se anota. Lo rechazado no se toca: tampoco se le suma `revisada`.
 - **Del producto.** Se anota solo lo que la persona pidió anotar, como fila `A-xx` de "Atajos provisorios" de `docs/estado.md`; lo que no se comprobó lleva `(inferido)`.

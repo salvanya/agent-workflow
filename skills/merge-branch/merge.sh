@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
-# merge.sh: whether a branch can go into the base branch, and the integration itself.
+# merge.sh: whether a branch can go into the base branch, and the two ways in: publishing it for a
+# pull request, or integrating it from here.
 # Run it from inside the repo, on the branch to integrate.
 #
-#   merge.sh estado [--base <rama>]                              what is missing before integrating
-#   merge.sh integrar [--base <rama>] [--squash <mensaje>] <commit>   publish and advance the base
+#   merge.sh estado [--base <rama>] [--directo]        what is missing before integrating
+#   merge.sh publicar [--base <rama>] <commit>         publish the branch, for a pull request
+#   merge.sh integrar [--base <rama>] [--directo] [--squash <mensaje>] <commit>
+#                                                      publish and advance the base
 #
 # Contract:
 # - estado fetches the base branch from the remote and prints: the branch, the base and where it
@@ -25,6 +28,12 @@
 # - The base comes from --base, else MAIN= in .claude/hooks/guard-git.sh, else the only local
 #   branch called main or master. It never guesses. The remote is the one the base tracks, else
 #   origin, else none.
+# - "camino" says which way in applies: "pull request" when the address of the remote is on
+#   github.com, "directo" otherwise. --directo is for a team that wrote down that it merges
+#   without pull requests. Each way refuses the other one's command with 15.
+# - publicar checks all of the above again, refuses when HEAD is not <commit>, and pushes the
+#   branch to the remote under its own name, without force. It moves no other ref and prints the
+#   address where the pull request is opened. Opening it and merging it are not done here.
 # - integrar checks all of the above again and refuses when HEAD is not <commit>, the commit the
 #   person approved. Then, in this order: it pushes to the remote base (nothing local has changed
 #   if the remote refuses), advances the local base with a fast-forward, and deletes the branch
@@ -38,30 +47,32 @@
 #   approved review for this change; 7 the review rejected this change; 8 HEAD is not the
 #   approved commit; 9 the branch lacks commits of the base; 10 the remote could not be reached;
 #   11 --squash with commits on the local base that the remote does not have; 12 the squash
-#   commit failed; 13 the push was refused; 14 the local base could not be advanced.
+#   commit failed; 13 the push was refused; 14 the local base could not be advanced; 15 this
+#   branch goes in the other way.
 
 usage() {
-  echo "Uso: merge.sh estado [--base <rama>] | integrar [--base <rama>] [--squash <mensaje>] <commit aprobado>"
+  echo "Uso: merge.sh estado [--base <rama>] [--directo] | publicar [--base <rama>] <commit> | integrar [--base <rama>] [--directo] [--squash <mensaje>] <commit aprobado>"
   exit 5
 }
 
 cmd=${1:-}
-case $cmd in estado|integrar) shift ;; *) usage ;; esac
-base=""; from=""; squash=""; target=""
+case $cmd in estado|publicar|integrar) shift ;; *) usage ;; esac
+base=""; from=""; squash=""; target=""; direct=""
 while [ $# -gt 0 ]; do
   case $1 in
     --base) [ $# -ge 2 ] || usage; base=$2; from="--base"; shift 2 ;;
     --squash) [ "$cmd" = integrar ] && [ $# -ge 2 ] && [ -n "$2" ] || usage; squash=$2; shift 2 ;;
+    --directo) [ "$cmd" != publicar ] || usage; direct=1; shift ;;
     -*) usage ;;
-    *) [ "$cmd" = integrar ] && [ -z "$target" ] || usage; target=$1; shift ;;
+    *) [ "$cmd" != estado ] && [ -z "$target" ] || usage; target=$1; shift ;;
   esac
 done
-[ "$cmd" = integrar ] && [ -z "$target" ] && usage
+[ "$cmd" != estado ] && [ -z "$target" ] && usage
 
 git rev-parse --show-toplevel >/dev/null 2>&1 || { echo "No es un repositorio git."; exit 1; }
 cd "$(git rev-parse --show-toplevel)" || exit 1
 top=$(git rev-parse --show-toplevel)
-if [ "$cmd" = integrar ]; then
+if [ "$cmd" != estado ]; then
   target=$(git rev-parse --verify -q "$target^{commit}") || usage
 fi
 
@@ -94,6 +105,14 @@ same_change() {
   then=$(fingerprint "$1") || return 1
   now=$(fingerprint HEAD) || return 1
   [ "$then" = "$now" ]
+}
+
+# github_repo <address>: "owner/name" when the address is on github.com; nothing otherwise.
+github_repo() {
+  printf '%s\n' "$1" | sed -nE '
+    s#^[a-z+]+://([^/@]*@)?(ssh\.|www\.)?github\.com(:[0-9]+)?/+#=#
+    s#^([^/@]*@)?github\.com(-[^/:]*)?:/*#=#
+    /^=/ { s#^=##; s#/+$##; s#\.git$##; p; }'
 }
 
 # inspect: fills rep (the report), code and reason. Sets base, remote, rref, tref, mref.
@@ -147,6 +166,12 @@ inspect() {
       fi
     fi
   fi
+  # The address as written in the config: get-url would apply insteadOf.
+  way=directo; repo=""
+  [ -n "$remote" ] && repo=$(github_repo "$(git config --get "remote.$remote.url")")
+  if [ -n "$direct" ]; then say "camino: directo (--directo)"
+  elif [ -n "$repo" ]; then way=pr; say "camino: pull request en $repo"
+  else say "camino: directo"; fi
   # tref: where the branch's change is measured from, and what a squash commit goes on top of.
   if [ -n "$rref" ]; then tref="refs/remotes/$rref"; else tref="refs/heads/$base"; fi
   local since
@@ -239,15 +264,37 @@ if [ "$cmd" = estado ]; then
   exit "$code"
 fi
 
-# --- integrar ---
+if [ "$cmd" = publicar ]; then no="No se publica"; else no="No se integra"; fi
 if [ "$code" -ne 0 ]; then
-  echo "No se integra: $reason"
+  echo "$no: $reason"
   exit "$code"
 fi
+if [ "$cmd" = publicar ] && [ "$way" != pr ]; then
+  echo "No se publica: el remoto no está en GitHub, así que no hay pull request. El camino es: merge.sh integrar $target"
+  exit 15
+fi
+if [ "$cmd" = integrar ] && [ "$way" = pr ]; then
+  echo "No se integra: $base entra por pull request en $repo. El camino es: merge.sh publicar $target"
+  exit 15
+fi
 if [ "$target" != "$head" ]; then
-  echo "La rama se movió: se aprobó integrar $(git rev-parse --short "$target") y HEAD está en $(git rev-parse --short HEAD). No se integra otro commit que el aprobado."
+  echo "La rama se movió: se comprobó $(git rev-parse --short "$target") y HEAD está en $(git rev-parse --short HEAD). $no otro commit que ese."
   exit 8
 fi
+
+# --- publicar ---
+if [ "$cmd" = publicar ]; then
+  if ! out=$(git push -q -u "$remote" "refs/heads/$branch:refs/heads/$branch" 2>&1); then
+    echo "El push a $remote/$branch falló y no se cambió nada:"
+    echo "$out"
+    exit 13
+  fi
+  echo "publicada: $remote/$branch ($(git rev-parse --short HEAD))"
+  echo "abrir el pull request: https://github.com/$repo/compare/$base...$branch?expand=1"
+  exit 0
+fi
+
+# --- integrar ---
 
 new=$head
 if [ -n "$squash" ]; then

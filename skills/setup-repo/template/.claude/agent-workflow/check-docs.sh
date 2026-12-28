@@ -5,11 +5,10 @@
 # Contract:
 # - Exit: 0 and one line when nothing is wrong; 1 and one line per problem otherwise. Each
 #   problem says where it is (file:line when it has one) and what to write.
-# - Writes: nothing. It only reads docs/ and asks git which folders the repo has.
+# - Writes: nothing. It only reads docs/.
 # - Index (docs/README.md): every .md file and folder of docs/ is named in it; every .md it
 #   names exists; its table of specification sections matches the "## " titles of
-#   docs/especificacion.md; every folder in "Carpetas del código" exists, and every top-level
-#   folder git knows about is in that table (not docs/, hidden folders or ignored ones).
+#   docs/especificacion.md. The folders of the code are not indexed: the code shows them.
 # - Tables of docs/decisiones.md and docs/estado.md: a "Código" column holds DEC-nn or A-nn,
 #   never repeated; a "Fecha" or "Actualizado" column holds a date written as yyyy-mm-dd.
 # - Limits: it checks shape, not truth. A wrong date or a stale description passes. It finds
@@ -26,7 +25,7 @@ problems=0
 problem() { echo "$1"; problems=$((problems + 1)); }
 
 if [ ! -f "$readme" ]; then
-  echo "docs/README.md: no existe. Es el mapa de la documentación: crealo con las tablas \"Archivos de docs/\", \"Secciones de la especificación\", \"Carpetas del código\" y \"Dónde se define cada código\"."
+  echo "docs/README.md: no existe. Es el mapa de la documentación: crealo con las tablas \"Archivos de docs/\", \"Secciones de la especificación\" y \"Dónde se define cada código\"."
   exit 1
 fi
 
@@ -91,22 +90,6 @@ if [ -f "$spec" ]; then
     printf '%s\n' "$titles" | grep -qFx -- "$cell" ||
       problem "docs/README.md:$line: nombra la sección \"$cell\", que no está en docs/especificacion.md. Borrá la fila o corregí el nombre."
   done <<< "$listed"
-fi
-
-# --- Index: code folders ---
-listed=$(first_cells "$readme" "Carpetas del c")
-while IFS=$'\t' read -r line cell; do
-  [ -n "$line" ] || continue
-  dir=${cell//\`/}; dir=${dir%/}
-  [ -d "$root/$dir" ] ||
-    problem "docs/README.md:$line: nombra la carpeta \"$dir\", que no existe. Borrá la fila o corregí el nombre."
-done <<< "$listed"
-if git -C "$root" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-  while IFS= read -r dir; do
-    case "$dir" in '' | docs | .*) continue ;; esac
-    names "$listed" | grep -qFx -- "$dir" ||
-      problem "docs/README.md: no nombra la carpeta \"$dir\". Agregá una fila en la tabla \"Carpetas del código\"."
-  done < <(git -C "$root" -c core.quotePath=false ls-files --cached --others --exclude-standard | grep / | cut -d/ -f1 | sort -u)
 fi
 
 # --- Tables: codes and dates ---

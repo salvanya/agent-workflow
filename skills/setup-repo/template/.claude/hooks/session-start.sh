@@ -11,6 +11,8 @@
 #   the index is cut at LIMIT and says so.
 # - Limits: the index is the "en curso" rows of the Pasos table in docs/estado.md and the last
 #   5 rows of docs/decisiones.md that are not "superada". It finds the columns by their header.
+# - Signs of another session (a branch other than MAIN, uncommitted changes, other worktrees)
+#   are reported on a person's machine only: a cloud session has its own.
 # - Handoff: if HANDOFF.md is at the root, it says so and shows the file's "Escrito el" line, cut
 #   at 200 characters. Nothing else of the file is printed: the agent reads it, the hook does not
 #   inject it. Not with --indice.
@@ -145,10 +147,13 @@ else
   emit "git fetch falló (sin red o sin credenciales): el clon puede estar desactualizado. $state"
 fi
 
+# In a cloud session (CLAUDE_CODE_REMOTE=true) the machine is this session's alone.
 signals=()
-[ "$branch" != "$MAIN" ] && signals+=("el clon no está en $MAIN")
-[ "$dirty" -gt 0 ] && signals+=("hay cambios sin commitear")
-[ "$others" -gt 0 ] && signals+=("hay otros worktrees")
+if [ "${CLAUDE_CODE_REMOTE:-}" != "true" ]; then
+  [ "$branch" != "$MAIN" ] && signals+=("el clon no está en $MAIN")
+  [ "$dirty" -gt 0 ] && signals+=("hay cambios sin commitear")
+  [ "$others" -gt 0 ] && signals+=("hay otros worktrees")
+fi
 if [ ${#signals[@]} -gt 0 ]; then
   joined=$(IFS=';'; echo "${signals[*]}" | sed 's/;/, /g')
   emit "Posibles señales de otra sesión: $joined. Para trabajar, usar un worktree nuevo con su rama (ver CLAUDE.md, Inicio de sesión)."

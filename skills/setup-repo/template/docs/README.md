@@ -1,6 +1,6 @@
 # Mapa de la documentación
 
-Lista dónde está cada cosa; no la resume. Se actualiza en el mismo trabajo al agregar, renombrar o borrar un archivo de `docs/`, una sección de la especificación o una carpeta del código.
+Lista dónde está cada cosa; no la resume. Se actualiza en el mismo trabajo al agregar, renombrar o borrar un archivo de `docs/` o una sección de la especificación. Las carpetas del código no van acá: se ven en el repo.
 
 ## Archivos de `docs/`
 
@@ -24,11 +24,6 @@ Lista dónde está cada cosa; no la resume. Se actualiza en el mismo trabajo al 
 | Supuestos | Lo que se dio por cierto sin confirmar |
 | Preguntas abiertas | Lo que falta responder para poder escribir un paso o un criterio |
 | Historial | Versiones de la especificación |
-
-## Carpetas del código
-
-| Carpeta | Qué tiene |
-|---|---|
 
 ## Dónde se define cada código
 

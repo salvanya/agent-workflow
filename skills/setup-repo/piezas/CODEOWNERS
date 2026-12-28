@@ -1,0 +1,9 @@
+# Quién tiene que aprobar un cambio en lo que decide si un trabajo pasa.
+# Frena el merge solo si las reglas de la rama principal piden la revisión de los dueños.
+/.github/            <dueños>
+/.claude/            <dueños>
+/scripts/check.sh    <dueños>
+/tests/acceptance/   <dueños>
+/REVIEW.md           <dueños>
+/<archivo de dependencias y de configuración de los chequeos>    <dueños>
+/<ruta riesgosa>     <dueños>

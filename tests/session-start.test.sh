@@ -109,6 +109,18 @@ hasnt "con --indice, no imprime señales de otra sesión" "$out" "señales"
 out=$(run "$TMP/vacio" --indice)
 [ -z "$out" ] && ok "con --indice y sin nada en curso, no imprime nada" || bad "con --indice y sin nada en curso, imprimió: $out"
 
+# --- En una sesión en la nube: cada una tiene su propia máquina ---
+g_switch() { git -C "$1" symbolic-ref HEAD refs/heads/feat/otra; }
+g_switch "$TMP/sin-docs"; echo x > "$TMP/sin-docs/suelto.txt"
+out=$(run "$TMP/sin-docs")
+has "en la máquina de la persona, una rama y cambios sueltos son señales de otra sesión" "$out" "Posibles señales de otra sesión: el clon no está en main, hay cambios sin commitear"
+out=$(CLAUDE_CODE_REMOTE=true run "$TMP/sin-docs")
+hasnt "en la nube, no se buscan señales de otra sesión" "$out" "otra sesión"
+hasnt "ni se manda a crear un worktree" "$out" "worktree nuevo"
+has "pero informa el estado del clon" "$out" "Rama feat/otra"
+out=$(CLAUDE_CODE_REMOTE=false run "$TMP/sin-docs")
+has "con otro valor de la variable, vale lo de siempre" "$out" "Posibles señales de otra sesión"
+
 # --- Límite de 10.000 caracteres ---
 new_repo "$TMP/largo"
 filas=()

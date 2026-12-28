@@ -13,6 +13,8 @@ Revisa los commits de la rama actual que no están en la rama base, con subagent
 - otro mira el pedido: los criterios `CA-xx` del paso y si el cambio se pasó del alcance (`revisor-pedido.md`);
 - un tercero comprueba cada hallazgo de los dos antes de que cuente (`validador.md`).
 
+La primera vez se revisa la rama entera; después de un rechazo, solo lo que cambió desde entonces y si los hallazgos que rechazaron quedaron resueltos.
+
 El veredicto, aprobada o rechazada, queda registrado para el commit revisado con `revision.sh`, dentro de `.git`. Si la rama cambia después, el veredicto ya no vale y hay que revisar de nuevo.
 
 No arregla, no commitea, no mergea y no escribe en el árbol de trabajo. Los arreglos los hace quien trabaja en la rama, y después se revisa de nuevo con subagentes nuevos.
@@ -33,7 +35,9 @@ Los comandos son de bash; en Windows se corren en Git Bash.
    - Código 0: este commit ya está aprobado. Decirlo y terminar.
    - Código 6: no tiene veredicto. Seguir.
    - Código 7 y "Rechazos seguidos: 2" o más: no se revisa de nuevo. Ir a "Dos rechazos seguidos".
-2. `bash "${CLAUDE_SKILL_DIR}/revision.sh" alcance`. Anotar `rama`, `base`, `desde`, `hasta`, la lista de archivos y la línea `paso`.
+2. `bash "${CLAUDE_SKILL_DIR}/revision.sh" alcance`. Anotar `rama`, `base`, `desde`, `hasta`, la lista de archivos, la línea `paso` y las líneas `revisión anterior` y `cambió desde entonces`.
+   - `revisión anterior: ninguna`, o que no sirve: se revisa la rama entera.
+   - `revisión anterior: <veredicto> <commit>`: es una **segunda revisión**. Se revisa lo que cambió desde ese commit, en los archivos que lista `cambió desde entonces`.
 3. Si `sin commitear` lista archivos que git sigue (todo lo que no empieza con `??`):
    - si los cambió esta sesión, se commitean primero en la rama, según "Git" de `CLAUDE.md`, y se vuelve al punto 2;
    - si no, se le pregunta al usuario qué hacer con ellos. Hasta que no estén commiteados, no hay commit que revisar.
@@ -61,6 +65,8 @@ Lanzar dos subagentes `general-purpose` a la vez, sin pasarles esta conversació
 
 - La ruta del repo (`git rev-parse --show-toplevel`), la rama, `desde` y `hasta`, y el comando para ver el cambio: `git diff <desde> <hasta>`. El árbol de trabajo está en `hasta`: los archivos se pueden leer directo.
 - La salida de los chequeos del paso 2.
+- Si es una segunda revisión: el commit de la anterior, los archivos de `cambió desde entonces`, el comando `git diff <commit anterior> <hasta> -- <esos archivos>` y, si la anterior rechazó, los hallazgos que rechazaron, copiados textuales. Y la instrucción: "Es una segunda revisión. Decí de cada hallazgo si quedó resuelto, con su evidencia, y buscá problemas solo en ese diff y en lo que ese diff rompe. Lo demás ya se revisó." Si los hallazgos anteriores no están en esta conversación ni la persona los tiene, se revisa la rama entera.
+- Si la rama base tiene un `REVIEW.md` en la raíz, su texto, sacado de ahí (`git show <base>:REVIEW.md`) y no de la rama, para que un cambio no pueda aflojar las reglas con que se lo revisa.
 - Los mensajes de los commits (`git log --format='%h %s%n%b' <desde>..<hasta>`) como afirmaciones del autor, a contrastar con el código.
 - Si en esta sesión `security-guidance` avisó hallazgos sobre commits de esta rama, esos avisos, también como afirmaciones a contrastar. Si no avisó nada, no va nada.
 - Al revisor del pedido, además, el pedido del paso 1.
@@ -110,7 +116,7 @@ Terminado cuando el veredicto está registrado y el informe se mostró.
 
 ### 6. Después de un rechazo
 
-Quien trabaja en la rama arregla los hallazgos que rechazaron, y solo eso: nada nuevo, ni lo que "ya que estoy" se podría mejorar. Commitea los arreglos y vuelve al paso 1 con subagentes nuevos, nunca los mismos. Revisar el arreglo uno mismo no cuenta como revisión.
+Quien trabaja en la rama arregla los hallazgos que rechazaron, y solo eso: nada nuevo, ni lo que "ya que estoy" se podría mejorar. Commitea los arreglos y vuelve al paso 1 con subagentes nuevos, nunca los mismos: es una segunda revisión, que mira los arreglos y no la rama entera. Revisar el arreglo uno mismo no cuenta como revisión.
 
 Terminado cuando la nueva revisión tiene veredicto.
 
@@ -131,6 +137,6 @@ El usuario elige. La skill no vuelve a revisar la rama hasta que el usuario lo p
 | El revisor aprueba lo que el autor le contó y no lo que hace el código | El paquete no lleva la explicación del autor; los mensajes de commit van como afirmaciones a contrastar |
 | Un falso positivo rechaza un trabajo correcto | Cada hallazgo lo comprueba otro subagente; solo cuentan los que se sostienen |
 | Se aprueba un commit y se mergea otro | El veredicto se registra para un commit; `estado` responde por el commit actual |
-| Revisar y arreglar en círculos | Con dos rechazos seguidos decide el usuario |
+| Revisar y arreglar en círculos | La segunda revisión mira solo lo que cambió; los menores llevan un tope de cinco; con dos rechazos seguidos decide el usuario |
 | Se aprueba con tests en rojo | Un chequeo en FAIL corta la revisión antes de los subagentes |
 | Se revisan cambios sin commitear | Se commitean antes o se pregunta; `registrar` se niega si hay cambios en archivos seguidos |

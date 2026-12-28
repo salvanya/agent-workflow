@@ -22,6 +22,12 @@ Comparar con `diff --strip-trailing-cr`: en Windows la copia de trabajo puede te
 | Los dos, y se contradicen | Se pregunta. Recomendada: la del equipo |
 | Un archivo que la plantilla suma | Entra. Si el repo ya tiene uno propio en esa ruta, vale la fila de los hooks de [existentes.md](existentes.md) |
 
+Tres casos aparte:
+
+- **Cómo entra una rama a la principal.** Hasta la 0.20 la plantilla integraba sin pull request; desde la 0.21, con remoto en GitHub, por pull request. Cambia cómo trabaja el equipo: se pregunta aunque no haya tocado esas líneas. Recomendada: pull request. Si elige seguir como hoy, vale "Sin pull request" de [datos.md](datos.md).
+- **Las filas de "Carpetas del código"** de `docs/README.md`, que la plantilla ya no trae: se muestran y se pregunta si se borran. Recomendada: sí, salvo una fila que diga algo que el código no muestra.
+- **Las piezas de [sesiones-largas.md](sesiones-largas.md)** que falten se ofrecen en la misma ronda, como en una instalación nueva.
+
 El estado de git se resuelve con la tabla "Estado de git" de `existentes.md`. La rama es `chore/agent-workflow-<versión nueva>`.
 
 Terminado cuando cada diferencia entre la vieja y la nueva tiene su fila de esta tabla.
@@ -36,7 +42,7 @@ Terminado cuando el usuario dijo que sí y contestó lo que no tenía recomendad
 
 ## 3. Aplicar y verificar
 
-1. Crear la rama y empezar por los hooks y `settings.json`: si la sesión no puede escribir en `.claude/`, frenar ahí, sin tocar el resto, y decir cómo darle permiso. Una actualización a medias deja reglas que nombran cosas que no están.
+1. Crear la rama y empezar por los hooks y `settings.json`: si la sesión no puede escribir en `.claude/`, frenar ahí, sin tocar el resto, y decir cómo darle permiso. Si lo que frena son las reglas `deny` que protegen los hooks y la configuración, no se rodean: se le deja al usuario un script con esos cambios para que lo corra, y se sigue cuando dice que lo corrió. Una actualización a medias deja reglas que nombran cosas que no están.
 2. Editar solo lo que se mostró. Un hook que el equipo no tocó, y `check-docs.sh`, se copian con `cp` y se les pone su `MAIN=`; en uno que tocó se edita lo que cambia. En `settings.json` se conservan su indentación y sus claves.
 3. Al final, `cp` de `CLAUDE.md.template` a `.claude/agent-workflow/CLAUDE.md.base` y de `version` a `.claude/agent-workflow/version`. Van últimos: son la marca de que la actualización terminó.
 4. `bash "${CLAUDE_SKILL_DIR}/verificar.sh"`, con la salida completa a la vista. Acá se esperan dos `FAIL`, y se explican línea por línea: lo que le falta a `settings.json` es lo que el equipo quitó, y las líneas que estaban en HEAD son las que esta actualización cambió. Cualquier otro se arregla.
