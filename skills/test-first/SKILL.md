@@ -7,7 +7,7 @@ description: Use when production code is about to be written or changed and its 
 
 ## Qué hace y qué no
 
-Construye un comportamiento, o arregla un bug, de a un test por vez: el test se ve fallar por el motivo que se esperaba, y después va el código más chico que lo hace pasar. Donde un test nunca se vio fallar, o donde equivocarse deja pasar algo que no debía, una línea rota a propósito (el canario) comprueba que los tests miran de verdad. `ciclo.sh` corre cada paso y guarda la evidencia.
+Construye un comportamiento, o arregla un bug, de a un test por vez: el test se ve fallar por el motivo que se esperaba, y después va el código más chico que lo hace pasar. Cada ciclo corre los tests de lo que cambia, y la suite entera corre una vez al final. Donde un test nunca se vio fallar, o donde equivocarse deja pasar algo que no debía, una línea rota a propósito (el canario) comprueba que los tests miran de verdad. `ciclo.sh` corre cada paso y guarda la evidencia.
 
 No decide qué se construye (eso es la especificación), no persigue un porcentaje de cobertura, y no revisa ni integra la rama.
 
@@ -29,8 +29,8 @@ Los comandos son de bash; en Windows se corren en Git Bash. `ciclo.sh` va últim
 - **Los comportamientos**, en el orden en que se van a construir: los criterios del pedido que figuran "sin test". Un criterio que dice más de una cosa (dos resultados, o un resultado y un "No debe") se parte: cada comportamiento es un ciclo, con el mismo código. Si el pedido no tiene criterio escrito, cada comportamiento se escribe en una oración (dado, cuando, entonces) y se muestra antes del primer test.
 - **Si el pedido es un bug**, leer ahora [bug.md](bug.md): cambia qué se hace antes del primer rojo y suma compuertas antes de cerrar.
 - **Si el trabajo es grande, la persona no va a estar mientras se construye, o pide tests de aceptación**, leer ahora [aceptacion.md](aceptacion.md): esos se escriben todos juntos, los revisa ella y quedan fijos antes del primer ciclo.
-- **Los comandos**: el que corre toda la suite y el que corre un archivo de tests, de "Herramientas y comandos" de `CLAUDE.md` o de lo que usa el proyecto (`package.json`, `Makefile`, la integración continua). Los ciclos usan el de toda la suite si tarda segundos; si no, el de un archivo.
-- Correr toda la suite antes de empezar. Si ya hay un test en rojo, se dice cuál y se pregunta antes de seguir.
+- **Los comandos**: el que corre toda la suite y el que corre un archivo de tests, de "Herramientas y comandos" de `CLAUDE.md` o de lo que usa el proyecto (`package.json`, `Makefile`, la integración continua). Los ciclos corren solo lo que cambia: el archivo de tests del comportamiento que se construye. La suite entera va dos veces, antes de empezar y al cerrar (paso 5). Entre medio no se corre de más: ni toda la suite, ni un test que ya pasó sobre el mismo código. La excepción es un cambio riesgoso (una migración, algo de lo que depende medio sistema) o una falla difícil de reproducir: ahí se comprueba todo lo que haga falta.
+- Correr toda la suite. Si ya hay un test en rojo, se dice cuál y se pregunta antes de seguir.
 - La rama, según "Git" de `CLAUDE.md`, antes del primer test.
 
 Un comportamiento que la especificación no pide no se suma por cuenta propia: se propone en el informe del paso 5.
@@ -84,7 +84,7 @@ El test siguiente se escribe recién cuando el anterior quedó en verde: lo que 
 **Cierre del ciclo**
 
 8. Si lo que tocó este ciclo dejó algo que ordenar (un nombre, una duplicación), ordenarlo: sin comportamiento nuevo y sin tocar tests. Commit `refactor:`.
-9. `bash "${CLAUDE_SKILL_DIR}/ciclo.sh" refactor -- <comando de toda la suite>` si se ordenó algo, o si los ciclos corren un solo archivo: comprueba que lo demás siga andando. Si los ciclos ya corren toda la suite y no se ordenó nada, `verde` lo comprobó y no se repite. Si sale con 2, algo se rompió: se arregla el código (commit `fix:`) y se corre de nuevo.
+9. Solo si se ordenó algo, `bash "${CLAUDE_SKILL_DIR}/ciclo.sh" refactor`, que corre el mismo comando del ciclo. Si no, `verde` ya lo comprobó.
 
 Un test que cae en una de estas se reescribe antes de su rojo:
 
@@ -105,10 +105,10 @@ Un test que se vio fallar en su rojo ya probó que mira. El canario va donde eso
 - cada test registrado con `fija`, en la línea que ese test mira: nunca se vio fallar;
 - cada condición nueva que decide a quién se le permite algo o qué se rechaza: ahí un caso sin test deja pasar lo que no debía, y nada lo muestra.
 
-Si no hay ninguno de los dos, no hace falta canario. Si los hay, con todos los ciclos cerrados y la suite en verde:
+Si no hay ninguno de los dos, no hace falta canario. Si los hay, con todos los ciclos cerrados:
 
 1. Romper esa línea con el cambio más chico que altera el resultado: `<` por `<=` antes que invertir la condición, y en una condición compuesta, una parte por vez. De dos roturas posibles, la más sutil.
-2. `bash "${CLAUDE_SKILL_DIR}/ciclo.sh" canario -- <comando de toda la suite>`
+2. `bash "${CLAUDE_SKILL_DIR}/ciclo.sh" canario -- <comando del archivo de tests que mira esa línea>`
 3. Deshacer el cambio con la misma herramienta con la que se hizo, no con git. De a uno: se deshace antes de poner el siguiente.
 
 | Sale con | Qué pasó | Qué se hace |
@@ -122,12 +122,14 @@ Terminado cuando los tests vieron cada canario que hacía falta y el código que
 
 ### 5. Evidencia y cierre
 
+Primero la suite entera, con el código como queda: `bash "${CLAUDE_SKILL_DIR}/ciclo.sh" refactor -- <comando de toda la suite>`. Es la única vez que se ve si lo nuevo rompió algo en otro lado. Si sale con 2, se arregla el código (commit `fix:`) y se corre de nuevo. Si los ciclos ya corrían toda la suite (un solo archivo de tests) y no cambió nada después del último verde, ese verde sirve.
+
 `bash "${CLAUDE_SKILL_DIR}/ciclo.sh" evidencia` imprime la tabla de ciclos y cierra con dos líneas `informe:`, que repiten las partes de abajo. Si avisa que hay código distinto del último verde y hubo un canario, sigue puesto: se deshace.
 
 El informe son estas partes, en este orden. Lo que el reporte final de `CLAUDE.md` pida además va después, sin repetir:
 
 1. La salida de `evidencia` hasta la primera línea `informe:`, entera y sin resumir, en un bloque de código.
-2. La suite entera: el comando y los números copiados de su salida, corrida en esta sesión después del último cambio de código o de tests.
+2. La suite entera: el comando y los números de la corrida del cierre.
 3. Los canarios, si hubo: qué línea se rompió y si lo vieron.
 4. Lo que quedó sin cubrir: criterios sin test con su motivo, lo que se probó a mano, lo que tentó y no se hizo, y los comportamientos que la especificación no pide y convendría sumar.
 5. Lo que se decidió sin preguntar, marcado `(inferido)`: entre eso, el borde de los tests si nadie lo confirmó.

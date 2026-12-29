@@ -1,6 +1,6 @@
 ---
 name: verify
-description: Use before committing a change to what this project does, or when asked to check that it really works. Starts <el proyecto> and goes through the part that changed the way a person would.
+description: Use once, when a change to what this project does is finished, or when asked to check that it really works. Not before every commit. Starts <el proyecto> and goes through the part that changed the way a person would.
 ---
 
 # Probar un cambio de verdad
@@ -16,7 +16,7 @@ Funciona desde un clon limpio, sin pantalla y con datos de prueba. No usa secret
 <comprobar que respondió>
 ```
 
-## Con cada cambio
+## Con el cambio terminado
 
 1. Recorrer la parte que cambió como la usaría una persona: <cómo se llega a cada parte: la ruta, el comando, la pantalla>.
 2. Probar algo que tiene que fallar y ver que falla: <un ejemplo de este proyecto>.

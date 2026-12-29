@@ -34,7 +34,7 @@
 # - refactor is how code changed outside a red and its green is accepted: after tidying up, or
 #   after fixing what a green broke elsewhere. Its command is the whole suite.
 # - evidencia prints a markdown table (`| Ciclo | Criterio | Comando | Rojo | Verde |`), then
-#   `suite entera en verde:`, one `pasó de entrada:` per fija, `canario:`, `sin test:` and an
+#   `cierre:`, one `pasó de entrada:` per fija, `canario:`, `sin test:` and an
 #   `aviso:` when code differs from the last verde or refactor. It closes with two `informe:`
 #   lines that name the parts of the report.
 # - The record lives in agent-workflow/ciclos inside the git folder shared by every worktree.
@@ -366,8 +366,8 @@ case "$cmd" in
       n=$((n + 1))
     done
     suites=$(mine refactor | wc -l | tr -d ' ')
-    if [ "$suites" -gt 0 ]; then echo "suite entera en verde: $suites (la última: \`$(field "$(mine refactor | tail -1)" 8)\`)"
-    else echo "suite entera en verde: 0 con \`refactor\`; si el comando de los ciclos no corre toda la suite, falta correrla"; fi
+    if [ "$suites" -gt 0 ]; then echo "cierre: \`$(field "$(mine refactor | tail -1)" 8)\` en verde; si no es el de toda la suite, falta"
+    else echo "cierre: ninguno; si el comando de los ciclos no es el de toda la suite, falta \`ciclo.sh refactor -- <comando de toda la suite>\`"; fi
     [ -z "$pinned" ] || printf '%s\n' "$pinned"
     canaries=$(mine canario | cut -d"$TAB" -f7)
     if [ -n "$canaries" ]; then printf '%s\n' "$canaries" | sed 's/^/canario: /'; else echo "canario: ninguno"; fi

@@ -47,7 +47,9 @@ Terminado cuando se tienen la rama, la base, `desde` y `hasta` completos, y el p
 
 ### 2. Chequeos
 
-Correr en el árbol de trabajo, que está en `hasta`, los chequeos de "Herramientas y comandos" de `CLAUDE.md`: tests, lint, formato en modo de revisión (sin reescribir archivos) y chequeo de tipos, más `bash .claude/agent-workflow/check-docs.sh` si existe. Instalar dependencias y levantar el entorno no son chequeos. Si no hay `CLAUDE.md` con comandos, los que el proyecto define (`package.json`, `Makefile`, `pyproject.toml`).
+Primero, mirar qué ya corrió en esta conversación. Si la suite, el lint o el chequeo de tipos pasaron con su salida a la vista y después solo cambió documentación (`docs/estado.md`, por ejemplo) o se commiteó, no se vuelven a correr: darían lo mismo. Vale esa salida, y el informe dice "ya corrido". Alcanza con `bash .claude/agent-workflow/check-docs.sh`, si existe y se tocó `docs/` después de su última corrida. Si después cambió código, un test o configuración, o la rama se construyó en otra conversación, van todos.
+
+Los que haga falta correr van en el árbol de trabajo, que está en `hasta`. Son los chequeos de "Herramientas y comandos" de `CLAUDE.md`: tests, lint, formato en modo de revisión (sin reescribir archivos) y chequeo de tipos, más `bash .claude/agent-workflow/check-docs.sh` si existe. Instalar dependencias y levantar el entorno no son chequeos. Si no hay `CLAUDE.md` con comandos, los que el proyecto define (`package.json`, `Makefile`, `pyproject.toml`).
 
 Cada uno queda como PASS, FAIL o NO CORRIDO con el motivo, y con las últimas líneas de su salida. Un chequeo de esa lista que el proyecto no tiene queda como NO CORRIDO (el proyecto no lo tiene).
 
@@ -86,6 +88,8 @@ Terminado cuando cada hallazgo crítico o bloqueante tiene "se sostiene", "no se
 
 La revisión queda **rechazada** si un hallazgo de gravedad crítico o bloqueante se sostiene. Si no, queda **aprobada**. Cuando el validador corrige una gravedad, vale la suya.
 
+El revisor y el validador también se equivocan. Si en esta conversación hay evidencia contra un hallazgo que se sostiene (la salida de un comando, un `archivo:línea`, un criterio o una decisión que lo contradice), no se lo obedece ni se lo borra: va al informe en "En disputa", con la evidencia de los dos lados, y lo decide la persona. "No me parece" no es evidencia, y mientras tanto el veredicto no cambia, porque quien escribió el código no aprueba su propio trabajo.
+
 Un hallazgo crítico o bloqueante que no se pudo comprobar no rechaza, pero va al informe en "Sin comprobar" y se le avisa al usuario. Lo mismo con la parte de un hallazgo que no se pudo comprobar, y con lo que un subagente no pudo hacer porque no pudo correr un comando. Los importantes y menores no rechazan: quien trabaja en la rama decide si los arregla ahí o los anota como atajo `A-xx` en `docs/estado.md`.
 
 Registrar: `bash "${CLAUDE_SKILL_DIR}/revision.sh" registrar <aprobada|rechazada> <hasta>`. Si termina con 8, la rama se movió durante la revisión: el veredicto no se registra y se vuelve al paso 1.
@@ -103,6 +107,7 @@ Hallazgos, de mayor a menor gravedad (los críticos y bloqueantes, solo los que 
     Obtenido: ...
     Evidencia: ...
     Arreglo: ...
+En disputa: <el hallazgo, la evidencia en contra y qué cambia si se arregla igual> (si hay)
 Sin comprobar: <lo que el paso 5 manda acá, cada cosa con lo que faltó para comprobarla>
 Descartados por la validación: <cuántos>
 Fuera de la revisión: <archivos sin seguir>
@@ -112,7 +117,9 @@ Terminado cuando el veredicto está registrado y el informe se mostró.
 
 ### 6. Después de un rechazo
 
-Quien trabaja en la rama arregla los hallazgos que rechazaron, y solo eso: nada nuevo, ni lo que "ya que estoy" se podría mejorar. Commitea los arreglos y vuelve al paso 1 con un subagente nuevo, no el mismo: es una segunda revisión, que mira los arreglos y no la rama entera. Revisar el arreglo uno mismo no cuenta como revisión.
+Lo que está en disputa espera a la persona. Si ella le da la razón a la sesión y no queda otro hallazgo que rechace, se registra `aprobada` para el mismo commit, y el informe dice quién lo decidió.
+
+Quien trabaja en la rama arregla los demás hallazgos que rechazaron, y solo eso: nada nuevo, ni lo que "ya que estoy" se podría mejorar. Commitea los arreglos y vuelve al paso 1 con un subagente nuevo, no el mismo: es una segunda revisión, que mira los arreglos y no la rama entera. Revisar el arreglo uno mismo no cuenta como revisión.
 
 Terminado cuando la nueva revisión tiene veredicto.
 

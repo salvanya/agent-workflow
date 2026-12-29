@@ -69,7 +69,7 @@ El destino es la primera fila que se cumple:
 | Qué es | A dónde va |
 |---|---|
 | Un comando o una ruta que no existen | Se corrige la línea, o se crea lo que falta si es lo que el equipo usa |
-| El trabajo salió superficial (se quedó en lo primero, no miró un caso que tenía a la vista) y no faltaba ningún dato ni regla | No se escribe nada: va a "De la persona", como sugerencia de repetirlo con más esfuerzo (`/effort`). Una instrucción de más se paga en cada sesión y no hace pensar más |
+| El trabajo salió superficial (se quedó en lo primero, no miró un caso que tenía a la vista) y no faltaba ningún dato ni regla | No se escribe nada: va a "De la persona", como sugerencia de repetirlo un nivel de esfuerzo más arriba (`/effort`). Una instrucción de más se paga en cada sesión y no hace pensar más |
 | Una regla que ya estaba escrita y no se cumplió | No se escribe otra. Si la regla está bien, un chequeo; si no hay chequeo posible, nada. Se reescribe solo si estaba mal o no se entendía, nunca para que admita lo que se hizo. El código que la incumple va a "Del producto" |
 | Se puede comprobar con un comando (un formato, un nombre, un archivo en su lugar) | Un chequeo: un test, una regla del linter o un comando |
 | Un problema del entorno (un permiso, una dependencia, un servicio de prueba) | Donde vive: la configuración, el script que prepara el entorno o "Herramientas y comandos". Lo que solo puede cambiar la persona se le deja escrito |

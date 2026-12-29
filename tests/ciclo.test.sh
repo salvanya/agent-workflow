@@ -486,8 +486,8 @@ hasnt "sin la tabla" "$out" "| Ciclo |"
 has "y también recuerda las partes del informe" "$out" "informe: lo de arriba va entero"
 R="$TMP/evidencia-sin-suite"; ciclo1 "$R"
 run "$R" evidencia
-has "sin ninguna corrida de la suite entera lo dice" "$out" "suite entera en verde: 0"
-has "y manda mirar si el comando de los ciclos ya era toda la suite" "$out" "si el comando de los ciclos no corre toda la suite, falta correrla"
+has "sin cierre lo dice" "$out" "cierre: ninguno"
+has "y manda correr la suite entera si los ciclos corrieron una parte" "$out" "si el comando de los ciclos no es el de toda la suite, falta \`ciclo.sh refactor -- <comando de toda la suite>\`"
 
 R="$TMP/evidencia"; ciclo1 "$R"
 sed -i 's/^# calc.sh .*/# calc.sh: una calculadora./' "$R/src/calc.sh"
@@ -501,7 +501,8 @@ has "dice la rama" "$out" "rama: feat/restar"
 has "trae el encabezado de la tabla" "$out" "| Ciclo | Criterio | Comando | Rojo | Verde |"
 has "una fila por ciclo cerrado, con la falla y lo que cambió" "$out" '| 1 | CA-02 | `bash tests/calc.test.sh` | CA-02: resta esperaba 2 y dio 5 | pasa; src/calc.sh (+5 -2) |'
 has "el ciclo abierto figura como tal" "$out" '| 2 | CA-03 | `bash tests/calc.test.sh` | CA-03: por esperaba 12 y dio 4 | sin verde |'
-has "cuenta las veces que la suite pasó entera, con su comando" "$out" "suite entera en verde: 1 (la última: \`bash tests/calc.test.sh\`)"
+has "el cierre dice con qué comando pasó" "$out" "cierre: \`bash tests/calc.test.sh\` en verde"
+has "y manda mirar que sea el de toda la suite" "$out" "si no es el de toda la suite, falta"
 has "dice si falta el canario" "$out" "canario: ninguno"
 has "lista los criterios sin test" "$out" "sin test: ninguno"
 has "recuerda las partes del informe" "$out" "informe: lo de arriba va entero, en un bloque de código. Después, en este orden: la suite entera"
