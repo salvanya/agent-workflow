@@ -669,6 +669,21 @@ run "$TMP/base-avanzo" rama
 has "lo que la base sumó después de abrir la rama no cuenta como quitado" "$out" "1 línea del contrato quitada o cambiada desde main"
 hasnt "lo que la base sumó después no se lista" "$out" "sala"
 
+# Dos contratos con el mismo nombre de archivo, en carpetas distintas.
+G="$TMP/mismo-nombre"; new "$G"; mkdir -p "$G/api/turnos" "$G/api/pagos"
+echo 'openapi: 3.0.0' > "$G/api/turnos/openapi.yaml"; echo 'openapi: 3.0.0' > "$G/api/pagos/openapi.yaml"
+row "$G" "| API de turnos | \`api/turnos/openapi.yaml\` | $PROV | $CONS | $VP | $VC |
+| API de pagos | \`api/pagos/openapi.yaml\` | $PROV | $CONS | \`tests/pagos.test.js\` | \`tests/pagos.test.js\` |"
+echo 'leer("../api/turnos/openapi.yaml");' > "$G/tests/contrato.test.js"; echo 'leer("../api/turnos/openapi.yaml");' > "$G/web/tests/contrato.test.js"
+echo 'leer("../api/turnos/openapi.yaml");' > "$G/tests/pagos.test.js"
+run "$G" comprobar
+exits "una verificación que lee el contrato de otra frontera con el mismo nombre es un problema" 1
+has "dice cuál y qué carpeta le falta" "$out" "la verificación del proveedor de la frontera API de pagos nombra \`openapi.yaml\`, que es el nombre de más de un contrato, y no su carpeta (\`pagos\`)"
+hasnt "la que lee el suyo no" "$out" "de la frontera API de turnos"
+echo 'leer(join("api", "pagos", "openapi.yaml"));' > "$G/tests/pagos.test.js"
+run "$G" comprobar
+exits "con la carpeta nombrada aparte alcanza" 0
+
 # La main local quedó atrás: lo que se trajo de origin/main no es de esta rama.
 A="$TMP/vieja-a"; new "$A"; git init -q --bare -b main "$TMP/vieja.git"
 git -C "$A" remote add origin "$TMP/vieja.git"; git -C "$A" push -q origin main

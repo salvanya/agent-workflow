@@ -20,7 +20,9 @@
 # - comprobar: every boundary names one contract, and it exists; it says who provides and who
 #   consumes; it says how each side is verified; every path exists; and when a verification is
 #   given as paths, at least one of those files names the file of the contract (its name without
-#   folders, searched as text; a folder is searched inside). A contract belongs to one boundary.
+#   folders, searched as text; a folder is searched inside). When another contract of the table has
+#   that same file name, they also name the folder that tells them apart. A contract belongs to one
+#   boundary.
 # - estado: what stays in a contract only until its consumers move is marked in the contract
 #   itself with the word `deprecated`; estado lists those lines.
 # - rama: the commits of the branch that the base does not have, without merges, and then what
@@ -255,15 +257,38 @@ $(bt "$2")
 EOF
     return $bad
   }
+  # names <rutas> <texto>: some of those files, or a file under those folders, holds that text.
+  names() { printf '%s\n' "$1" | tr '\n' '\0' | xargs -0 grep -rqF -- "$2" 2>/dev/null; }
+  # folder_of <contrato>: the folder that tells it apart from another contract of the table with the
+  # same file name; nothing when the name is enough.
+  folder_of() {
+    local k=0 other mine theirs
+    while [ "$k" -lt "$nb" ]; do
+      other=$(contract_of "$k"); k=$((k + 1))
+      [ "$other" != "$1" ] && [ "${other##*/}" = "${1##*/}" ] || continue
+      mine=$1; theirs=$other
+      while [ "${mine##*/}" = "${theirs##*/}" ]; do
+        case "$mine" in */*) mine=${mine%/*} ;; *) return ;; esac
+        case "$theirs" in */*) theirs=${theirs%/*} ;; *) break ;; esac
+      done
+      printf '%s' "${mine##*/}"
+      return
+    done
+  }
   # verified <i> <celda> <lado>: the verification of that side is said, exists and names the contract.
   verified() {
-    local paths c
+    local paths c dir
     [ -n "$2" ] || { p "$doc: la frontera ${F_name[$1]} no dice cómo se verifica el $3"; return; }
     exist "$1" "$2" || return
     paths=$(bt "$2")
     c=$(contract_of "$1")
     [ -n "$paths" ] && [ -n "$c" ] || return
-    printf '%s\n' "$paths" | tr '\n' '\0' | xargs -0 grep -rqF -- "${c##*/}" 2>/dev/null ||
+    dir=$(folder_of "$c")
+    if [ -n "$dir" ] && names "$paths" "${c##*/}" && ! names "$paths" "$dir"; then
+      p "$doc: la verificación del $3 de la frontera ${F_name[$1]} nombra \`${c##*/}\`, que es el nombre de más de un contrato, y no su carpeta (\`$dir\`)"
+      return
+    fi
+    names "$paths" "${c##*/}" ||
       p "$doc: la verificación del $3 de la frontera ${F_name[$1]} no nombra el archivo del contrato (\`${c##*/}\`) en $(printf '%s\n' "$paths" | sed 's/.*/`&`/' | joined): tiene que comparar contra ese archivo"
   }
   i=0
