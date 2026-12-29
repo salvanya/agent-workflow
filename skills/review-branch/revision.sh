@@ -71,6 +71,22 @@ resolve_base() {
   git rev-parse --verify -q "origin/$base^{commit}" >/dev/null || return 2
   base="origin/$base"
 }
+# branch_start: sets since, the commit where this branch leaves the base, and ahead, the remote branch
+# it was measured from when the local base is behind it (no fetch is done here): what was brought in
+# from the base is not of this branch. The same function is in revision.sh, contrato.sh and retro.sh:
+# a test fails if they differ.
+branch_start() {
+  local up later
+  ahead=""
+  since=$(git merge-base "$base" HEAD 2>/dev/null) || { since=""; return 1; }
+  up=$(git rev-parse --abbrev-ref "$base@{upstream}" 2>/dev/null) || up=""
+  if [ -z "$up" ] && git show-ref --verify -q "refs/remotes/origin/$base"; then up="origin/$base"; fi
+  [ -n "$up" ] && [ "$(git rev-parse "$up")" != "$(git rev-parse "$base")" ] || return 0
+  git merge-base --is-ancestor "$base" "$up" || return 0
+  later=$(git merge-base "$up" HEAD)
+  if [ -n "$later" ] && [ "$later" != "$since" ]; then since=$later; ahead=$up; fi
+  return 0
+}
 
 handover="Dos rechazos seguidos o más: no se sigue arreglando, revisando ni mergeando. Se le pasa a la persona."
 
@@ -99,16 +115,8 @@ case $cmd in
       echo "Estás en la rama base ($base): no hay rama que revisar."
       exit 2
     fi
-    since=$(git merge-base "$base" HEAD) || { echo "'$branch' y '$base' no tienen un commit en común."; exit 3; }
-    up=$(git rev-parse --abbrev-ref "$base@{upstream}" 2>/dev/null) || up=""
-    if [ -z "$up" ] && git show-ref --verify -q "refs/remotes/origin/$base"; then up="origin/$base"; fi
-    if [ -n "$up" ] && [ "$(git rev-parse "$up")" != "$(git rev-parse "$base")" ] &&
-       git merge-base --is-ancestor "$base" "$up"; then
-      later=$(git merge-base "$up" HEAD)
-      if [ -n "$later" ] && [ "$later" != "$since" ]; then
-        since=$later; from="$from; se mide desde $up, que está más adelante"
-      fi
-    fi
+    branch_start || { echo "'$branch' y '$base' no tienen un commit en común."; exit 3; }
+    [ -z "$ahead" ] || from="$from; se mide desde $ahead, que está más adelante"
     commits=$(git rev-list --count "$since..HEAD")
     if [ "$commits" -eq 0 ]; then
       echo "'$branch' no tiene commits que no estén en la rama base ($base): no hay nada que revisar."

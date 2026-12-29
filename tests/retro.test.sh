@@ -398,6 +398,34 @@ hasnt "con algo que corre solo no dice sin guardrail" "$out" "sin guardrail"
 is "cierra con la cuenta" "$(printf '%s\n' "$out" | tail -1)" "chequeos: 1 de CI, 2 hooks de git, 1 hook del agente, 13 comandos escritos (6 que no existen), 2 scripts sueltos"
 is "chequeos no cambia ningún archivo" "$(sum "$C")" "$antes"
 
+# los bloques de Windows, que son los que escribe setup-repo ahí
+W="$TMP/ventanas"; new "$W"; echo '{"scripts":{"test":"x"}}' > "$W/package.json"
+printf '```powershell\nnpm run nada\nbash no/esta.sh\n```\n\n```PowerShell\nnpm test\n```\n\n```cmd\nnpm run otra\n```\n\n```json\nnpm run json\n```\n' > "$W/CLAUDE.md"
+run "$W" chequeos
+has "lee un bloque powershell" "$out" "no existe: CLAUDE.md:2: npm run nada"
+has "con todos sus comandos" "$out" "no existe: CLAUDE.md:3: bash no/esta.sh"
+has "sin mirar las mayúsculas, y uno de cmd" "$out" "4 comandos escritos (3 que no existen)"
+
+# una fila con un "menor que" no es un texto de ejemplo
+E="$TMP/menor"; new "$E"; mkdir -p "$E/docs"
+printf '# Estado\n\n## Descartado\n\n| Qué | Por qué |\n|---|---|\n| Caché | la latencia ya es < 50 ms y el tope es > 80 |\n| <qué se descartó> | <por qué> |\n' > "$E/docs/estado.md"
+run "$E" instrucciones
+has "un descarte con un menor que se lista" "$out" "descartado: docs/estado.md:7: Caché"
+has "y el texto de ejemplo sigue sin contar" "$out" "1 descarte"
+
+# la main local quedó atrás: lo que se trajo de origin/main no es de este trabajo
+A2="$TMP/vieja-a"; new "$A2"; echo x > "$A2/src/s.js"; ci "$A2" "feat: Agrega s" src/s.js
+git init -q --bare -b main "$TMP/vieja.git"; git -C "$A2" remote add origin "$TMP/vieja.git"; git -C "$A2" push -q origin main
+B2="$TMP/vieja-b"; git -c core.autocrlf=false clone -q -c core.autocrlf=false "$TMP/vieja.git" "$B2"
+git -C "$B2" config user.email prueba@example.com; git -C "$B2" config user.name "Ana Prueba"
+ci "$A2" "feat: Cambia s" src/s.js; ci "$A2" "fix: Corrige s" src/s.js; git -C "$A2" push -q origin main
+git -C "$B2" checkout -q -b feat/mia; ci "$B2" "feat: Agrega la lista" src/lista.js
+git -C "$B2" fetch -q; git -C "$B2" merge -q --no-edit origin/main
+run "$B2" rastro
+has "con la base local atrás, cuenta solo los commits de la rama" "$out" "trabajo: rama feat/mia contra main, 1 commit"
+has "y dice desde dónde midió" "$out" "nota: se mide desde origin/main, que está más adelante que main"
+hasnt "el arreglo de otra persona no es trabajo rehecho" "$out" "rehecho:"
+
 # un hook local no viaja con el repo
 L="$TMP/local"; new "$L"; printf '#!/bin/sh\n' > "$L/.git/hooks/pre-commit"; echo "x" > "$L/.git/hooks/pre-push.sample"
 run "$L" chequeos

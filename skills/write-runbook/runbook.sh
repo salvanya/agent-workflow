@@ -124,7 +124,7 @@ tr -d '\r' < "$file" | awk -v file="$file" '
   }
   BEGIN {
     nneed = split("Para quien lo sigue|Cuándo se usa y qué hace falta|Pasos|Qué sale|Dónde se traba|Preguntas abiertas", need, "|")
-    nrisk = split("git push|npm publish|gh release|docker push|rm -rf|--force|drop table|terraform apply|kubectl apply|kubectl delete|deploy", risk, "|")
+    nrisk = split("git push|npm publish|gh release|gh pr merge|docker push|rm -rf|--force|drop table|delete from|terraform apply|terraform destroy|kubectl apply|kubectl delete|deploy", risk, "|")
     nfield = split("Tipo|Qué se hace|Por defecto|Comprobación|Si falla|Control humano", fields, "|")
     header = 1
   }

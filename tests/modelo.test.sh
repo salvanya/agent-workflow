@@ -171,6 +171,11 @@ run "$R/src/adentro" comprobar; exits "desde una subcarpeta encuentra el modelo"
 con salto; sub "$R" "| R-01 | Un socio nunca tiene más de tres ejemplares prestados a la vez | los préstamos abiertos del socio | Préstamos | pedido, Marta | Marta, 2026-12-20 |" "| R-07 | Un socio nunca tiene más de tres ejemplares prestados a la vez | los préstamos abiertos del socio | Préstamos | pedido, Marta | Marta, 2026-12-20 |"
 run "$R";                  has "el código que sigue es el mayor más uno" "$out" "siguiente regla: R-08"
 
+# ni uno que se usó y se sacó
+R="$TMP/sacada"; new "$R"; mkdir -p "$R/docs"; cp "$TMP/bueno.md" "$R/$F"; git -C "$R" add -A; git -C "$R" commit -q -m "docs: Agrega el modelo"
+grep -v '^| R-03 |' "$TMP/bueno.md" > "$R/$F"; git -C "$R" commit -q -am "docs: Saca R-03"
+run "$R";                  has "el código de una regla que se sacó no vuelve a salir" "$out" "siguiente regla: R-04"
+
 # --- secciones ---
 con sin-seccion; del "$R" "## Preguntas abiertas"
 run "$R" comprobar;        exits "una sección que falta es un problema" 1
@@ -308,6 +313,9 @@ has "pero avisa, una vez por término" "$out" "2 avisos"
 has "y dice cuál" "$out" "el término \"Libro\" no está en el glosario de docs/especificacion.md"
 con glosario-min; printf '## Glosario\n\n**libro**: un ejemplar.\n' > "$R/docs/especificacion.md"
 run "$R" comprobar;        hasnt "el glosario se compara sin mirar mayúsculas" "$out" "glosario"
+
+con menor; sub "$R" "$(grep '^| R-02 |' "$TMP/bueno.md")" "| R-02 | Un ejemplar siempre pesa < 10 kg y mide > 5 cm | los ejemplares | Préstamos | pedido | (inferido) |"
+run "$R" comprobar;        hasnt "un menor que y un mayor que no son un texto de ejemplo" "$out" "texto de ejemplo"
 
 # --- lo que no cuenta como fila ---
 con cerca; cat >> "$R/$F" <<'EOF'

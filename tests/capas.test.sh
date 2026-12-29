@@ -412,6 +412,32 @@ exits "un import que nombra la capa después de la palabra clave sale con 1" 1
 has "con from" "$out" "problema: src/aplicacion/avisar.py:1: aplicacion no importa adaptadores"
 has "y con import" "$out" "problema: src/aplicacion/avisar.py:2: aplicacion no importa adaptadores"
 
+R="$TMP/php-once"; new "$R"
+printf '%s\n' '<?php' 'require_once "../adaptadores/correo.php";' "include_once('../adaptadores/x.php');" > "$R/src/aplicacion/avisar.php"
+run "$R" comprobar
+exits "require_once e include_once son imports" 1
+has "ve los dos" "$out" "2 problemas."
+
+R="$TMP/lista"; new "$R"
+printf '%s\n' 'from src import dominio, adaptadores' > "$R/src/aplicacion/avisar.py"
+printf '%s\n' 'use crate::{dominio, adaptadores};' > "$R/src/aplicacion/avisar.rs"
+printf '%s\n' 'use crate::{adaptadores::Correo, dominio};' > "$R/src/aplicacion/otro.rs"
+printf '%s\n' 'import { adaptadores } from "./puertos.js";' > "$R/src/aplicacion/nombre.js"
+run "$R" comprobar
+has "una capa en una lista de Python" "$out" "problema: src/aplicacion/avisar.py:1: aplicacion no importa adaptadores"
+has "una capa al final de una lista de Rust" "$out" "problema: src/aplicacion/avisar.rs:1: aplicacion no importa adaptadores"
+has "una capa al principio de una lista de Rust" "$out" "problema: src/aplicacion/otro.rs:1: aplicacion no importa adaptadores"
+hasnt "en JavaScript un nombre entre llaves no es una carpeta" "$out" "nombre.js"
+
+R="$TMP/comentado"; new "$R"
+printf '%s\n' '// import { archivo } from "../adaptadores/archivo.js";' '/*' ' * import x from "../adaptadores/archivo.js"' ' */' 'export function turno(fecha) { return { fecha }; }' > "$R/src/dominio/turno.js"
+printf '%s\n' '# x = require("../adaptadores/archivo")' > "$R/src/dominio/turno.rb"
+run "$R" comprobar
+exits "un import comentado no es un import" 0
+printf '%s\n' '#include "../adaptadores/correo.h"' > "$R/src/dominio/turno.c"
+run "$R" comprobar
+exits "un #include no es un comentario" 1
+
 # --- instalar ---
 R="$TMP/instalar"; new "$R"
 run "$R" instalar

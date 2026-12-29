@@ -19,7 +19,8 @@
 #   A code inside a fenced block of the specification is an example and does not count.
 # - comprobar prints `problema: file:line: text` and `aviso: file:line: text` lines and a last
 #   line `comprobado: N pasos, N criterios, N problemas, N avisos`.
-#   Problems: a step without criteria or with a repeated number; a row without its 6 columns,
+#   Problems: a step without criteria or with a repeated number; a title of a step not written as
+#   `### Paso N: name`, or a criterion outside every step, which nothing would read; a row without its 6 columns,
 #   with a malformed or repeated code, or without Dado, Cuando, Entonces or Cómo se verifica;
 #   a new code that is not higher than every code used before; a file that differs from the
 #   committed one with no new row in Historial.
@@ -56,9 +57,11 @@ if [ ! -f "$S" ]; then
   exit 2
 fi
 
-# codes: the number of every CA-xx of a specification read from stdin, outside fenced blocks.
+# codes: the number of every CA-xx of a specification read from stdin, outside fenced blocks. It also
+# reads several versions one after the other, as `git cat-file --batch` prints them.
 codes() {
   tr -d '\r' | awk '
+    /^[0-9a-f]+ blob [0-9]+$/ { fence = 0; next }
     /^[ \t]*```/ { fence = !fence; next }
     fence { next }
     { s = $0; while (match(s, /CA-[0-9]+/)) { print substr(s, RSTART + 3, RLENGTH - 3) + 0; s = substr(s, RSTART + RLENGTH) } }'
@@ -80,7 +83,7 @@ elsewhere() {
 used_before() {
   [ "$git" = 1 ] || return 0
   git rev-parse -q --verify HEAD >/dev/null 2>&1 || return 0
-  for c in $(git log --format=%H -- "$S"); do git show "$c:$S" 2>/dev/null | codes; done
+  git log --format="%H:$S" -- "$S" | git cat-file --batch 2>/dev/null | codes
   elsewhere HEAD
 }
 highest() { awk '{ v = $1 + 0; if (v > m) m = v } END { print m + 0 }'; }
@@ -158,10 +161,15 @@ awk -v mode="$cmd" -v file="$S" -v changed="$changed" -v headversion="$headversi
     endstep()
     num = $3; sub(/:.*$/, "", num)
     name = $0; sub(/^### Paso [0-9]+:[ \t]*/, "", name)
-    step = num; stepline = FNR; rowsinstep = 0; nsteps++
+    step = num; stepline = FNR; rowsinstep = 0; nsteps++; badtitle = 0
     if ((num in stepseen) && mode == "comprobar") problem(FNR, "Paso " num " está repetido")
     stepseen[num] = 1
     steptext[nsteps] = file ":" FNR ": Paso " num ": " name; stepcodes[nsteps] = ""
+    next
+  }
+  sec == "Pasos" && tolower($0) ~ /^### +paso([^a-záéíóú]|$)/ {
+    endstep(); badtitle = 1
+    if (mode == "comprobar") { num = $3; gsub(/[^0-9]/, "", num); problem(FNR, "el título del paso va como \"### Paso " (num == "" ? "N" : num) ": nombre\"") }
     next
   }
   (sec == "Supuestos" || sec == "Preguntas abiertas") && /^- / { items[sec]++ }
@@ -171,6 +179,7 @@ awk -v mode="$cmd" -v file="$S" -v changed="$changed" -v headversion="$headversi
     c1 = trim(f[2])
     if (c1 ~ /^:?-+:?$/) next
     if (sec == "Historial") { if (c1 != "Versión") { hrows++; version = c1 } next }
+    if (step == "" && sec == "Pasos" && !badtitle && c1 ~ /^CA-/ && mode == "comprobar") problem(FNR, c1 " no está en ningún paso: va debajo de un título \"### Paso N: nombre\"")
     if (step == "" || c1 == "Código") next
     rowsinstep++; ncrit++
     if (c1 ~ /^CA-[0-9][0-9]+$/) stepcodes[nsteps] = stepcodes[nsteps] (stepcodes[nsteps] == "" ? "" : ", ") c1

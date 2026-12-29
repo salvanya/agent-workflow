@@ -16,7 +16,8 @@
 #   a code fence is not read.
 # - estado prints `modelo: no hay docs/modelo.md`, or `modelo: docs/modelo.md, N hechos, N
 #   significados, N contextos, N reglas (N sin confirmar), N preguntas abiertas`, then
-#   `contextos: a, b`, `siguiente regla: R-nn` (the highest code plus one), one
+#   `contextos: a, b`, `siguiente regla: R-nn` (one more than the highest code the
+#   file has or had in any committed version: a code is never reused), one
 #   `sin confirmar: file:line: R-nn: rule` per rule marked (inferido) and one
 #   `pregunta abierta: file:line: question (whom)` per open question.
 # - crear prints `creado:`, `índice:` (whether docs/README.md names `modelo.md`), `fecha:`
@@ -76,9 +77,17 @@ if [ ! -f "$file" ]; then
   exit 2
 fi
 
+# The highest rule code of the committed versions: a rule that was removed keeps its code.
+used=0
+if [ "$cmd" = estado ] && [ "$git" = 1 ] && git rev-parse -q --verify HEAD >/dev/null 2>&1; then
+  used=$(git log --format="%H:$file" -- "$file" | git cat-file --batch 2>/dev/null | awk '
+    /^[ \t]*\|[ \t]*R-[0-9]+[ \t]*\|/ { split($0, c, "|"); gsub(/[^0-9]/, "", c[2]); if (c[2] + 0 > m) m = c[2] + 0 }
+    END { print m + 0 }')
+fi
+
 gloss=""; [ -f docs/especificacion.md ] && gloss=docs/especificacion.md
 
-tr -d '\r' < "$file" | awk -v file="$file" -v mode="$cmd" -v gloss="$gloss" '
+tr -d '\r' < "$file" | awk -v file="$file" -v mode="$cmd" -v gloss="$gloss" -v maxrule="$used" '
   function trim(s) { gsub(/^[ \t]+|[ \t]+$/, "", s); return s }
   function plural(n, one, many) { return n " " (n == 1 ? one : many) }
   function problem(ln, text) { problems++; if (mode == "comprobar") print "problema: " file (ln ? ":" ln : "") ": " text }
@@ -113,7 +122,7 @@ tr -d '\r' < "$file" | awk -v file="$file" -v mode="$cmd" -v gloss="$gloss" '
     for (i = 1; i <= 6; i++) v[i] = (i <= ncol) ? trim(c[i + 1]) : ""
     if (v[1] == head[sec] || v[1] ~ /^:?-+:?$/) next
     rows[sec]++
-    if (row ~ /<[^>]+>/) { problem(NR, "quedó un texto de ejemplo"); next }
+    if (row ~ /<[^ <>][^<>]*>/) { problem(NR, "quedó un texto de ejemplo"); next }
     if (ncol < cols[sec]) { problem(NR, "la fila tiene " ncol " columnas y \"" sec "\" lleva " cols[sec]); next }
   }
   sec == "Hechos" {

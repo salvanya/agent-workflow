@@ -34,7 +34,7 @@
 # - chequeos prints `ci:` per CI file, `hook de git:` per git hook that travels with the repo
 #   (.husky, pre-commit, lefthook, core.hooksPath; a hook in .git/hooks is listed as local and
 #   does not count), `hook del agente:` per "command" of .claude/settings.json, `comando:
-#   file:line: text` per line of a shell code fence of the instruction files, `no existe:` for
+#   file:line: text` per line of a shell code fence (Unix or Windows) of the instruction files, `no existe:` for
 #   a written command whose npm script is not in package.json or whose script file is not in
 #   the project, `suelto:` for a script of package.json named test*, lint*, type*, check*,
 #   format* or fmt* that no instruction file, hook, CI file or other script runs, `sin
@@ -113,6 +113,22 @@ resolve_base() {
   git rev-parse --verify -q "origin/$base^{commit}" >/dev/null || return 2
   base="origin/$base"
 }
+# branch_start: sets since, the commit where this branch leaves the base, and ahead, the remote branch
+# it was measured from when the local base is behind it (no fetch is done here): what was brought in
+# from the base is not of this branch. The same function is in revision.sh, contrato.sh and retro.sh:
+# a test fails if they differ.
+branch_start() {
+  local up later
+  ahead=""
+  since=$(git merge-base "$base" HEAD 2>/dev/null) || { since=""; return 1; }
+  up=$(git rev-parse --abbrev-ref "$base@{upstream}" 2>/dev/null) || up=""
+  if [ -z "$up" ] && git show-ref --verify -q "refs/remotes/origin/$base"; then up="origin/$base"; fi
+  [ -n "$up" ] && [ "$(git rev-parse "$up")" != "$(git rev-parse "$base")" ] || return 0
+  git merge-base --is-ancestor "$base" "$up" || return 0
+  later=$(git merge-base "$up" HEAD)
+  if [ -n "$later" ] && [ "$later" != "$since" ]; then since=$later; ahead=$up; fi
+  return 0
+}
 
 # ------------------------------------------------------------------ rastro
 if [ "$cmd" = rastro ]; then
@@ -134,13 +150,13 @@ if [ "$cmd" = rastro ]; then
     if [ -z "$base" ]; then
       note="no se pudo resolver la rama base (con --base <rama> se elige)"
     elif [ "$branch" != "$base" ]; then
-      since=$(git merge-base "$base" HEAD 2>/dev/null) || since=""
-      if [ -z "$since" ]; then
+      if ! branch_start; then
         note="$label y $base no tienen un commit en común"
       elif [ "$(git rev-list --count --no-merges "$since..HEAD")" -eq 0 ]; then
         note="$label no tiene commits fuera de $base"; since=""
       else
         how="contra $base"
+        [ -z "$ahead" ] || note="se mide desde $ahead, que está más adelante que $base"
       fi
     fi
   fi
@@ -210,7 +226,7 @@ if [ "$cmd" = rastro ]; then
       /^## +Descartado/ { sec = "descartado" }
       sec != "" && /^\|/ {
         if ($0 ~ /^\|[ :|-]+$/) { body = 1; next }
-        if (!body || $0 ~ /</ || !($0 in added)) next
+        if (!body || $0 ~ /<[^ <>][^<>]*>/ || !($0 in added)) next
         n = split($0, cell, "|")
         for (i = 2; i <= 3; i++) { gsub(/^[ \t]+|[ \t]+$/, "", cell[i]) }
         if (sec == "atajo") print "atajo: docs/estado.md:" FNR ": " cell[2] ": " cell[3]
@@ -299,7 +315,7 @@ if [ "$cmd" = instrucciones ]; then
       /^## / { on = ($0 ~ /^## +Descartado/); body = 0; next }
       on && /^\|/ {
         if ($0 ~ /^\|[ :|-]+$/) { body = 1; next }
-        if (!body || $0 ~ /</) next
+        if (!body || $0 ~ /<[^ <>][^<>]*>/) next
         split($0, cell, "|")
         for (i = 2; i <= 3; i++) gsub(/^[ \t]+|[ \t]+$/, "", cell[i])
         if (cell[2] == "") next
@@ -432,7 +448,7 @@ for f in $instr; do
     /^[ \t]*(```|~~~)/ {
       if (fence) { fence = 0; shell = 0; next }
       fence = 1; tag = $0; sub(/^[ \t]*(```|~~~)[ \t]*/, "", tag); sub(/[ \t].*$/, "", tag)
-      shell = (tag == "" || tag == "bash" || tag == "sh" || tag == "shell" || tag == "zsh" || tag == "console")
+      shell = (tolower(tag) ~ /^(bash|sh|shell|zsh|console|powershell|pwsh|ps1|cmd|bat)?$/)
       next
     }
     fence && shell {

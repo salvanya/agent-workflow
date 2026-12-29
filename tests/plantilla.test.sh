@@ -38,6 +38,10 @@ first=$(fn "$ROOT/skills/review-branch/revision.sh" resolve_base)
 for f in merge-branch/merge.sh contract-first/contrato.sh run-retro/retro.sh; do
   [ -n "$first" ] && [ "$(fn "$ROOT/skills/$f" resolve_base)" = "$first" ] && ok "$f: resolve_base es la de revision.sh" || bad "$f: resolve_base no es la de revision.sh (o falta)"
 done
+first=$(fn "$ROOT/skills/review-branch/revision.sh" branch_start)
+for f in contract-first/contrato.sh run-retro/retro.sh; do
+  [ -n "$first" ] && [ "$(fn "$ROOT/skills/$f" branch_start)" = "$first" ] && ok "$f: branch_start es la de revision.sh" || bad "$f: branch_start no es la de revision.sh (o falta)"
+done
 
 while IFS= read -r f; do
   name=${f#"$ROOT/"}

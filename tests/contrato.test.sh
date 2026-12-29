@@ -669,6 +669,26 @@ run "$TMP/base-avanzo" rama
 has "lo que la base sumó después de abrir la rama no cuenta como quitado" "$out" "1 línea del contrato quitada o cambiada desde main"
 hasnt "lo que la base sumó después no se lista" "$out" "sala"
 
+# La main local quedó atrás: lo que se trajo de origin/main no es de esta rama.
+A="$TMP/vieja-a"; new "$A"; git init -q --bare -b main "$TMP/vieja.git"
+git -C "$A" remote add origin "$TMP/vieja.git"; git -C "$A" push -q origin main
+B="$TMP/vieja-b"; git -c core.autocrlf=false clone -q -c core.autocrlf=false "$TMP/vieja.git" "$B"
+git -C "$B" config user.email prueba@example.com; git -C "$B" config user.name "Ana Prueba"
+contract_change "$A"; echo '// ajeno' >> "$A/src/servidor.js"; commit "$A" "feat: Contrato y código de otra persona"; git -C "$A" push -q origin main
+git -C "$B" checkout -q -b feat/x; echo '// mío' >> "$B/web/lista.js"; commit "$B" "feat: Cambia la lista"
+git -C "$B" fetch -q; git -C "$B" merge -q --no-edit origin/main
+run "$B" rama
+exits "con la base local atrás, un commit ajeno no es un problema de la rama" 0
+has "dice desde dónde midió" "$out" "contra main (1 commit; se mide desde origin/main, que está más adelante)"
+has "y el contrato que cambió otra persona no cuenta" "$out" "API de turnos: el contrato no cambió en esta rama"
+
+branch "$TMP/punto"
+row "$TMP/punto" "| API de turnos | \`./api/turnos.schema.json\` | \`./src\` | \`./web\` | $VP | $VC |"; commit "$TMP/punto" "docs: Escribe las rutas con ./"
+contract_change "$TMP/punto"; echo '// x' >> "$TMP/punto/src/servidor.js"; commit "$TMP/punto" "feat: Todo junto"
+run "$TMP/punto" rama
+exits "una ruta escrita con ./ es la misma ruta" 1
+has "y ve el contrato mezclado con el código" "$out" "cambia el contrato junto con código de la frontera (src/servidor.js)"
+
 echo "== is_code es la misma lista que la de ciclo.sh =="
 CICLO="$ROOT/skills/test-first/ciclo.sh"
 fn() { sed -n "/^$2() {\$/,/^}\$/p" "$1" 2>/dev/null; }

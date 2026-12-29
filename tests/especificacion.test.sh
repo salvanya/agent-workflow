@@ -275,6 +275,21 @@ run "$R" comprobar
 exits "una barra escapada adentro de una celda no suma una columna" 0
 is "y la prueba dejó la barra escapada en el archivo" "$(grep -c -F 'test \| tail' "$R/$S")" "1"
 
+for t in "### Paso 3. lista de espera" "### Paso 3 - lista de espera" "### paso 3: lista de espera"; do
+  R="$TMP/p-titulo"; rm -rf "$R"; turnos "$R"
+  printf '%s\n\n| Código | Dado | Cuando | Entonces | No debe | Cómo se verifica |\n|---|---|---|---|---|---|\n| CA-09 | a | b | c 1 | | test |\n\n' "$t" > "$TMP/pt"
+  before "$R" "## Supuestos" "$TMP/pt"; row "$R" "| 0.2 | 2026-12-20 | Paso 3 | Ana |"
+  run "$R" comprobar
+  exits "\"$t\" no es un título de paso: sale con 1" 1
+  has "lo dice en su línea" "$out" "problema: $S:$(line "$R" "^$t"): el título del paso va como \"### Paso 3: nombre\""
+  has "y no le suma sus criterios al paso anterior" "$out" "comprobado: 2 pasos, "
+done
+R="$TMP/p-suelto"; turnos "$R"
+sub "$R" "### Paso 1: reservar un turno" "Reservar un turno"; row "$R" "| 0.2 | 2026-12-20 | Cambio | Ana |"
+run "$R" comprobar
+exits "un criterio fuera de un paso es un problema" 1
+has "dice cuál" "$out" "CA-01 no está en ningún paso"
+
 # --- comprobar: avisos ---
 R="$TMP/avisos"; turnos "$R"
 sub "$R" "$F2" '| CA-02 | un turno ya reservado y seguro | otro paciente lo pide | responde rápido | | `node --test` |'

@@ -10,18 +10,22 @@
 # Contract:
 # - The rule is the table of the section "Capas": columns `Capa`, `Carpetas` and `No importa`,
 #   found by their title, in any order. `Carpetas`: folders or files between backticks, with `*`
-#   allowed; other text in the cell is a note. Without backticks, they are separated by commas. `No importa`: names of other layers, and texts between backticks that must not
-#   appear in an import (a package, a module).
+#   allowed; other text in the cell is a note. Without backticks, they are separated by commas.
+#   `No importa`: names of other layers, and texts between backticks that must not appear in an
+#   import (a package, a module).
 # - A file belongs to a layer when it is under one of its folders, it is code (see is_code), it is
 #   not a test file (see is_test) and git does not ignore it. Test files are not checked.
 # - Only import lines are read: lines that start with import, from, use, using, require or
-#   include, lines with `require(`, `import(` or `from "..."`, and lines that are only a quoted
-#   path (a Go import block). A layer is recognised in an import by the last part of each of its
+#   include (and require_once, include_once, require_relative), lines with `require(`, `import(` or
+#   `from "..."`, and lines that are only a quoted path (a Go import block). A line that is a
+#   comment is not read. A layer is recognised in an import by the last part of each of its
 #   folders (for a file, its name without the extension), between path separators, letter case
-#   ignored. A text between backticks is searched as written.
+#   ignored; in Python and Rust, also as an item of a list (`from src import a, b`). A text between backticks is searched as written.
 # - Limits: it reads text, it does not resolve imports. It does not see an alias that hides the
 #   folder name, an import built at run time, something used without an import (a global such as
-#   `fetch`), or a layer whose folder name is a common word in other paths. The tool of the language (dependency-cruiser, import-linter, ArchUnit) is exact.
+#   `fetch`), a list of names split over several lines, or a layer whose folder name is a common
+#   word in other paths. The tool of the language (dependency-cruiser, import-linter, ArchUnit) is
+#   exact.
 # - The table of the section "Puertos" (columns `Puerto`, `Definido en`, `Adaptador de
 #   producción`, `Adaptador de test`): every port says what it runs with in production and in the
 #   tests (another adapter, or the same one over a local substitute, written as plain text), and
@@ -218,14 +222,17 @@ nports=0
 # fuera: the code that no layer claims. It is not a problem: it is what has not been moved yet.
 fuera() {
   local outside="" nout=0 more="" f
-  while IFS= read -r -d '' f; do
-    case "$f" in .*) continue ;; esac
-    is_code "$f" || continue
-    is_test "$f" && continue
-    awk -F"$US" -v f="$f" '$2 == f { found = 1 } END { exit !found }' "$work/files" && continue
+  cut -d"$US" -f2 "$work/files" > "$work/inside"
+  while IFS= read -r f; do
     nout=$((nout + 1))
     [ "$nout" -le 5 ] && outside="${outside:+$outside, }$f"
-  done < <(git ls-files -z -co --exclude-standard 2>/dev/null | sort -z)
+  done < <(
+    git ls-files -z -co --exclude-standard 2>/dev/null | sort -z | while IFS= read -r -d '' f; do
+      case "$f" in .*) continue ;; esac
+      is_code "$f" || continue
+      is_test "$f" && continue
+      printf '%s\n' "$f"
+    done | grep -vxF -f "$work/inside")
   if [ "$nout" -eq 0 ]; then echo "fuera de las capas: ningún archivo de código"
   else
     [ "$nout" -gt 5 ] && more=" y $((nout - 5)) más"
@@ -258,7 +265,7 @@ sort -t"$US" -k2,2 -k1,1 "$work/files" | awk -F"$US" '
   { prev = $2; first = $1 }' >> "$work/problems"
 
 # The import lines: see the contract above.
-IMPORT_RE='^[[:space:]]*(import|from|use|using|require|include|#include|#import)([[:space:](<{*]|["'"'"']|$)|require[[:space:]]*\(|import[[:space:]]*\(|(^|[[:space:]}])from[[:space:]]+["'"'"']|^[[:space:]]*([A-Za-z_.][A-Za-z0-9_.]*[[:space:]]+)?"[^"]+"[[:space:]]*$'
+IMPORT_RE='^[[:space:]]*(import|from|use|using|require|require_once|require_relative|include|include_once|#include|#import)([[:space:](<{*]|["'"'"']|$)|require[[:space:]]*\(|import[[:space:]]*\(|(^|[[:space:]}])from[[:space:]]+["'"'"']|^[[:space:]]*([A-Za-z_.][A-Za-z0-9_.]*[[:space:]]+)?"[^"]+"[[:space:]]*$'
 
 layer_index() {
   local k=0
@@ -283,7 +290,8 @@ while [ "$i" -lt "$nlayers" ]; do
           case "$seg" in *.*) [ -f "$p" ] && seg=${seg%.*} ;; esac
           case "$seg" in ""|*\**) continue ;; esac
           seg=$(printf '%s' "$seg" | tr '[:upper:]' '[:lower:]' | sed 's/[][\.*^$+?(){}|]/\\&/g')
-          printf 'R%s%s%s%s\n' "$US" "$item" "$US" "([/.:\"'<]|(import|from|use|using)[ \t]+)$seg([/.:\"'>; \t]|\$)" >> "$work/rules"
+          printf 'R%s%s%s%s%s%s\n' "$US" "$item" "$US" "([/.:\"'<]|(import|from|use|using)[ \t]+)$seg([/.:\"'>; \t]|\$)" \
+            "$US" "([,{(][ \t]*|import[ \t]+)$seg([ \t]*[,})]|::|[ \t]|\$)" >> "$work/rules"
         done <<EOF
 $(paths "${L_paths[$k]}")
 EOF
@@ -297,15 +305,16 @@ EOF
       xargs -0 grep -nHE -- "$IMPORT_RE" 2>/dev/null |
       awk -v US="$US" -v layer="${L_name[$i]}" '
         BEGIN { FS = US }
-        NR == FNR { n++; kind[n] = $1; label[n] = $2; pat[n] = $3; next }
+        NR == FNR { n++; kind[n] = $1; label[n] = $2; pat[n] = $3; list[n] = $4; next }
         {
           line = $0; sub(/\r$/, "", line)
           p = index(line, ":"); file = substr(line, 1, p - 1); rest = substr(line, p + 1)
           p = index(rest, ":"); num = substr(rest, 1, p - 1); text = substr(rest, p + 1)
+          if (text ~ /^[ \t]*(\/\/|\/\*|\*|--|#)/ && text !~ /^[ \t]*#(include|import)/) next
           low = tolower(text); gsub(/\\/, "/", low)
           gsub(/^[ \t]+|[ \t]+$/, "", text)
           for (r = 1; r <= n; r++) {
-            if (kind[r] == "L") hit = index(text, pat[r]) > 0; else hit = (low ~ pat[r])
+            if (kind[r] == "L") hit = index(text, pat[r]) > 0; else hit = (low ~ pat[r]) || (file ~ /\.(py|rs)$/ && low ~ list[r])
             key = file ":" num ":" label[r]
             if (hit && !(key in seen)) { seen[key] = 1; print "problema: " file ":" num ": " layer " no importa " label[r] ": " text }
           }

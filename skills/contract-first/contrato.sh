@@ -89,8 +89,8 @@ looks_contract() {
   return 1
 }
 plural() { if [ "$1" -eq 1 ]; then printf '%s %s' "$1" "$2"; else printf '%s %s' "$1" "$3"; fi; }
-# bt <celda>: what is between backticks in a cell, one per line.
-bt() { printf '%s\n' "$1" | grep -o '`[^`]*`' | tr -d '`' | sed -e 's:/$::' -e '/^$/d'; }
+# bt <celda>: what is between backticks in a cell, one per line, written as git writes a path.
+bt() { printf '%s\n' "$1" | grep -o '`[^`]*`' | tr -d '`' | sed -e 's:^\./\(.\):\1:' -e 's:/$::' -e '/^$/d'; }
 joined() { paste -sd, - | sed 's/,/, /g'; }
 
 if [ "$cmd" = instalar ]; then
@@ -316,6 +316,22 @@ resolve_base() {
   git rev-parse --verify -q "origin/$base^{commit}" >/dev/null || return 2
   base="origin/$base"
 }
+# branch_start: sets since, the commit where this branch leaves the base, and ahead, the remote branch
+# it was measured from when the local base is behind it (no fetch is done here): what was brought in
+# from the base is not of this branch. The same function is in revision.sh, contrato.sh and retro.sh:
+# a test fails if they differ.
+branch_start() {
+  local up later
+  ahead=""
+  since=$(git merge-base "$base" HEAD 2>/dev/null) || { since=""; return 1; }
+  up=$(git rev-parse --abbrev-ref "$base@{upstream}" 2>/dev/null) || up=""
+  if [ -z "$up" ] && git show-ref --verify -q "refs/remotes/origin/$base"; then up="origin/$base"; fi
+  [ -n "$up" ] && [ "$(git rev-parse "$up")" != "$(git rev-parse "$base")" ] || return 0
+  git merge-base --is-ancestor "$base" "$up" || return 0
+  later=$(git merge-base "$up" HEAD)
+  if [ -n "$later" ] && [ "$later" != "$since" ]; then since=$later; ahead=$up; fi
+  return 0
+}
 
 branch=$(git symbolic-ref --short -q HEAD) || { echo "HEAD no está en una rama: no hay rama que mirar."; exit 2; }
 resolve_base
@@ -324,7 +340,7 @@ case $? in
   2) echo "La rama base '$base' ($from) no existe en este clon. Pasala con: contrato.sh rama --base <rama>"; exit 6 ;;
 esac
 if [ "$branch" = "$base" ]; then echo "Estás en la rama base ($base): no hay rama que mirar."; exit 2; fi
-since=$(git merge-base "$base" HEAD) || { echo "'$branch' y '$base' no tienen un commit en común."; exit 6; }
+branch_start || { echo "'$branch' y '$base' no tienen un commit en común."; exit 6; }
 
 # The steps of the branch: its commits, oldest first, and then what is not committed.
 ids=(); subjects=()
@@ -340,7 +356,7 @@ ncommits=$n
 if [ -s "$work/step.$n" ]; then ids+=("sin commitear"); subjects+=(""); n=$((n + 1)); fi
 nsteps=$n
 
-echo "rama: $branch contra $base ($(plural "$ncommits" commit commits))"
+echo "rama: $branch contra $base ($(plural "$ncommits" commit commits)${ahead:+; se mide desde $ahead, que está más adelante})"
 
 EXEMPT='^(refactor|test|docs|style|chore|build|ci)(\([^)]*\))?:'
 
@@ -417,7 +433,7 @@ EOF
 
   # A contract born in the branch is compared with its first committed version: on a boundary
   # that already worked, that first version is what the provider sends today.
-  from=$since; label=$base
+  from=$since; label=${ahead:-$base}
   if ! git cat-file -e "$since:$cpath" 2>/dev/null; then
     echo "$name: el contrato es nuevo en esta rama"
     from=""
