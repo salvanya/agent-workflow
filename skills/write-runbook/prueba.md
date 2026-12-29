@@ -29,10 +29,6 @@ Preguntas:
    Si nadie contesta, haría: <lo que supondrías>
 
 Contradicciones: <dos líneas que dicen cosas distintas, las dos copiadas textuales; o "ninguna">
-
-Pasos que haría sin dudar: <los números>
-
-Sin comprobar: <lo que no pudiste leer o entender; o "nada">
 ```
 
 Si no tenés ninguna pregunta, escribí "Preguntas: ninguna". No inventes preguntas para llenar.

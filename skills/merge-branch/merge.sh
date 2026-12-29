@@ -26,8 +26,9 @@
 #   verdicts are read from agent-workflow/revisiones inside the git folder shared by every
 #   worktree, one line "<commit> <veredicto> <rama> <fecha>".
 # - The base comes from --base, else MAIN= in .claude/hooks/guard-git.sh, else the only local
-#   branch called main or master. It never guesses. The remote is the one the base tracks, else
-#   origin, else none.
+#   branch called main or master, else the main branch of origin. It never guesses. origin/main is
+#   the base main at that remote, and a clone with no local main gets it when integrating. The
+#   remote is the one named that way, else the one the base tracks, else origin, else none.
 # - "camino" says which way in applies: "pull request" when the address of the remote is on
 #   github.com, "directo" otherwise. --directo is for a team that wrote down that it merges
 #   without pull requests. Each way refuses the other one's command with 15.
@@ -115,35 +116,60 @@ github_repo() {
     /^=/ { s#^=##; s#/+$##; s#\.git$##; p; }'
 }
 
-# inspect: fills rep (the report), code and reason. Sets base, remote, rref, tref, mref.
-inspect() {
+# resolve_base: sets base (and from, where it came from) unless --base already did. It never guesses:
+# 1 when nothing says which one it is, 2 when it is not in this clone. A clone with no local copy of
+# the base uses the one of origin. The same function is in revision.sh, merge.sh, contrato.sh and
+# retro.sh, because each skill works on its own; tests/plantilla.test.sh fails if one differs.
+resolve_base() {
+  local b found=""
   if [ -z "$base" ] && [ -f .claude/hooks/guard-git.sh ]; then
     base=$(sed -n 's/^MAIN=//p' .claude/hooks/guard-git.sh | head -1 | tr -d '\r"'"'")
     [ -n "$base" ] && from="MAIN= de .claude/hooks/guard-git.sh"
   fi
   if [ -z "$base" ]; then
-    local found=""
     for b in main master; do
       git show-ref --verify -q "refs/heads/$b" && found="$found $b"
     done
     set -- $found
-    [ $# -eq 1 ] && { base=$1; from="la única rama main o master de este clon"; }
+    if [ $# -eq 1 ]; then
+      base=$1; from="la única rama main o master de este clon"
+    elif [ $# -eq 0 ]; then
+      base=$(git symbolic-ref -q --short refs/remotes/origin/HEAD)
+      from="la rama principal de origin"
+    fi
   fi
-  if [ -z "$base" ]; then
-    fail 3 "No se pudo resolver la rama base. Pasala con --base <rama>."; return
+  [ -n "$base" ] || return 1
+  git rev-parse --verify -q "$base^{commit}" >/dev/null && return 0
+  git rev-parse --verify -q "origin/$base^{commit}" >/dev/null || return 2
+  base="origin/$base"
+}
+
+# inspect: fills rep (the report), code and reason. Sets base, lref, remote, rref, tref, mref.
+inspect() {
+  resolve_base
+  case $? in
+    1) fail 3 "No se pudo resolver la rama base. Pasala con --base <rama>."; return ;;
+    2) fail 3 "La rama base '$base' ($from) no existe en este clon. Pasala con --base <rama>."; return ;;
+  esac
+  # origin/main is the base called main, at that remote. lref: the base as this clone has it.
+  local named=""
+  if ! git show-ref --verify -q "refs/heads/$base" && git show-ref --verify -q "refs/remotes/$base"; then
+    named=${base%%/*}; base=${base#*/}
   fi
-  if ! git show-ref --verify -q "refs/heads/$base"; then
-    fail 3 "La rama base '$base' ($from) no existe en este clon. Pasala con --base <rama>."; return
+  lref="refs/heads/$base"
+  git show-ref --verify -q "$lref" || lref="refs/remotes/${named:-origin}/$base"
+  if ! git show-ref --verify -q "$lref"; then
+    fail 3 "La base '$base' ($from) no es una rama de este clon. Pasala con --base <rama>."; return
   fi
   if [ -z "$branch" ]; then fail 2 "HEAD no está en una rama: no hay rama que integrar."; return; fi
   if [ "$branch" = "$base" ]; then fail 2 "Estás en la rama base ($base): no hay rama que integrar."; return; fi
-  if [ "$(git rev-list --count "refs/heads/$base..HEAD")" -eq 0 ]; then
+  if [ "$(git rev-list --count "$lref..HEAD")" -eq 0 ]; then
     fail 2 "'$branch' no tiene commits que no estén en la rama base ($base): no hay nada que integrar."; return
   fi
   say "rama: $branch"
   say "base: $base ($from)"
 
-  remote=$(git config "branch.$base.remote")
+  remote=${named:-$(git config "branch.$base.remote")}
   [ "$remote" = "." ] && remote=""
   if [ -z "$remote" ] && git remote | grep -qx origin; then remote=origin; fi
   rref=""
@@ -173,7 +199,7 @@ inspect() {
   elif [ -n "$repo" ]; then way=pr; say "camino: pull request en $repo"
   else say "camino: directo"; fi
   # tref: where the branch's change is measured from, and what a squash commit goes on top of.
-  if [ -n "$rref" ]; then tref="refs/remotes/$rref"; else tref="refs/heads/$base"; fi
+  if [ -n "$rref" ]; then tref="refs/remotes/$rref"; else tref=$lref; fi
   local since
   if ! since=$(git merge-base "$tref" HEAD); then
     fail 3 "'$branch' y '$base' no tienen un commit en común."; return
@@ -209,7 +235,7 @@ inspect() {
 
   local missing=0 t
   mref=""
-  for t in ${rref:+"$rref"} "$base"; do
+  for t in ${rref:+"$rref"} "${lref#refs/*/}"; do
     n=$(git rev-list --count "HEAD..$t")
     if [ "$n" -gt 0 ] && [ -z "$mref" ]; then missing=$n; mref=$t; fi
   done
@@ -303,7 +329,7 @@ fi
 
 new=$head
 if [ -n "$squash" ]; then
-  if [ -n "$rref" ] && ! git merge-base --is-ancestor "refs/heads/$base" "$tref"; then
+  if [ -n "$rref" ] && ! git merge-base --is-ancestor "$lref" "$tref"; then
     echo "No se integra: $base tiene commits locales que $rref no tiene. Con --squash quedarían adentro del commit único: publicalos o sacalos primero."
     exit 11
   fi
@@ -341,6 +367,8 @@ where=$(git worktree list --porcelain | awk -v b="refs/heads/$base" '
   $1 == "branch" && $2 == b { print w }')
 if [ -z "$where" ] || [ "$where" = "$top" ]; then
   here=1
+  # A clone that only had the base of the remote gets its local one here.
+  git show-ref --verify -q "refs/heads/$base" || git branch -q --track "$base" "$remote/$base" 2>/dev/null
   out=$( { git checkout -q "$base" && git merge -q --ff-only "$new"; } 2>&1)
   rc=$?
 else

@@ -35,6 +35,10 @@ check "bloquea en main con commits" "$TMP/repo" "git commit -m x" 2
 check "bloquea con opciones globales antes de commit" "$TMP/repo" "git -c core.editor=true commit -m x" 2
 check "bloquea commit encadenado" "$TMP/repo" "git add . && git commit -m x" 2
 check "deja pasar comandos que no son commit" "$TMP/repo" "git status" 0
+(cd "$TMP/repo" && printf '{"tool_input":{"command":"git log --oneline -5","description":"Mirar la historia antes de git commit"}}' | bash "$HOOK" >/dev/null 2>&1)
+[ $? -eq 0 ] && echo "ok    deja pasar un comando cuya descripción nombra git commit" || { echo "FALLA deja pasar un comando cuya descripción nombra git commit"; fails=$((fails + 1)); }
+(cd "$TMP/repo" && printf '{"tool_input":{"description":"Commitear","command":"git commit -m x"}}' | bash "$HOOK" >/dev/null 2>&1)
+[ $? -eq 2 ] && echo "ok    bloquea el commit aunque la descripción vaya antes" || { echo "FALLA bloquea el commit aunque la descripción vaya antes"; fails=$((fails + 1)); }
 
 git -C "$TMP/repo" rev-parse HEAD > "$TMP/repo/.git/MERGE_HEAD"
 check "deja terminar un merge en main" "$TMP/repo" "git commit -m x" 0

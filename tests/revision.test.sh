@@ -167,7 +167,12 @@ commit "$R" src/turnos.js "arreglo"
 reg "$R" rechazada
 has "cuenta el segundo rechazo seguido" "$out" "rechazos seguidos: 2"
 has "y avisa que se le pasa a la persona" "$out" "persona"
+run "$R" estado
+exits "con dos rechazos seguidos: estado termina con 9" 9
 commit "$R" src/turnos.js "otro arreglo"
+run "$R" estado
+exits "y un commit nuevo no saltea el freno: sigue en 9" 9
+has "y manda a pasárselo a la persona" "$out" "persona"
 reg "$R" aprobada
 has "una aprobación pone los rechazos en cero" "$out" "rechazos seguidos: 0"
 
@@ -269,6 +274,16 @@ g "$O" reset -q --hard main
 commit "$O" src/c.js "la rama se rehízo"
 run "$O" alcance
 has "si el commit revisado ya no está en la rama, se revisa entera" "$out" "revisión anterior: ninguna que sirva"
+
+# --- Un clon de una sola rama: no hay main local, y la de origin dice lo mismo ---
+new publicado
+g "$TMP/publicado" switch -q -c feat/a
+commit "$TMP/publicado" src/a.js "cambio"
+git clone -q -b feat/a "$TMP/publicado" "$TMP/clon" 2>/dev/null
+run "$TMP/clon" alcance
+exits "sin main local, usa la de origin" 0
+has "y lo dice" "$out" "base: origin/main ("
+has "con el commit de la rama" "$out" "commits: 1"
 
 echo
 if [ "$fails" -eq 0 ]; then echo "Todo bien."; else echo "$fails fallas."; exit 1; fi

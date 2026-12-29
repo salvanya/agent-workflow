@@ -1,24 +1,6 @@
 {
   "permissions": {
     "deny": [
-      "Bash(git push --force*)",
-      "Bash(git push -f*)",
-      "Bash(git push * --force*)",
-      "Bash(git push * -f*)",
-      "Bash(git branch -D *)",
-      "Bash(git * --hard*)",
-      "Bash(git clean *)",
-      "Bash(git checkout -- *)",
-      "Bash(git checkout .)",
-      "Bash(git restore *)",
-      "Bash(git stash drop*)",
-      "Bash(git stash clear*)",
-      "Bash(git worktree remove --force*)",
-      "Bash(git worktree remove -f*)",
-      "Bash(gh pr merge *)",
-      "Bash(gh api *merge*)",
-      "Read(**/.env)",
-      "Read(**/.env.*)",
       "Read(~/.ssh/**)"
     ]
   },
@@ -53,6 +35,18 @@
           {
             "type": "command",
             "if": "Bash(git *)",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-git.sh\"",
+            "timeout": 10,
+            "onFailure": "block"
+          }
+        ]
+      },
+      {
+        "matcher": "PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "if": "PowerShell(git *)",
             "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-git.sh\"",
             "timeout": 10,
             "onFailure": "block"

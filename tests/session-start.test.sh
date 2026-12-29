@@ -143,6 +143,13 @@ out=$(run "$TMP/pasos")
 has "con HANDOFF.md, avisa que hay un traspaso sin retomar" "$out" "Hay un traspaso sin retomar: HANDOFF.md."
 has "y muestra cuándo y dónde se escribió" "$out" 'Escrito el 2026-12-19 18:05 en la rama `feat/qr`, commit `abc1234`.'
 has "y manda a leerlo antes de trabajar" "$out" "Leerlo antes de trabajar"
+has "un traspaso de otra rama no cambia el consejo del worktree" "$(git -C "$TMP/pasos" symbolic-ref HEAD refs/heads/feat/otra; run "$TMP/pasos")" "usar un worktree nuevo"
+git -C "$TMP/pasos" symbolic-ref HEAD refs/heads/feat/qr
+out=$(run "$TMP/pasos")
+hasnt "un traspaso de esta rama no manda a un worktree nuevo" "$out" "usar un worktree nuevo"
+has "dice que se retoma acá" "$out" "se retoma en esta carpeta"
+has "y sigue nombrando lo que vio" "$out" "el clon no está en main"
+git -C "$TMP/pasos" symbolic-ref HEAD refs/heads/main
 out=$(run "$TMP/pasos" --indice)
 hasnt "con --indice, no repite el aviso del traspaso" "$out" "traspaso"
 echo "notas sueltas" > "$TMP/pasos/HANDOFF.md"

@@ -468,7 +468,14 @@ has "y lo vieron" "$out" "canario: lo vieron (src/calc.sh:2)"
 has "corre con el comando con que se fijó" "$out" "comando: bash tests/calc.test.sh"
 has "y manda comprobar que el cambio se deshizo" "$out" "git diff"
 run "$R" refactor
-exits "refactor sigue pidiendo un ciclo cerrado: sale con 6" 6
+exits "con solo un test fijado, refactor corre: con el código roto sale con 2" 2
+sed -i 's/\$1 - \$2/$1 + $2/' "$R/src/calc.sh"
+run "$R" refactor -- $T
+exits "y con el código sano sale con 0" 0
+run "$R" evidencia
+has "evidencia muestra ese cierre aunque no haya ciclos" "$out" "cierre: \`$T\` en verde"
+has "y el canario" "$out" "canario: lo vieron (src/calc.sh:2)"
+hasnt "sin una tabla vacía" "$out" "| Ciclo |"
 
 R="$TMP/fija-otro-comando"; ciclo1 "$R"; test_cero "$R"
 run "$R" fija CA-01 -- $T otro

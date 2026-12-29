@@ -16,8 +16,8 @@ ok() { echo "ok    $1"; }
 bad() { echo "FALLA $1"; fails=$((fails + 1)); }
 has() { case "$2" in *"$3"*) ok "$1" ;; *) bad "$1: falta '$3' en: $2" ;; esac; }
 hasnt() { case "$2" in *"$3"*) bad "$1: sobra '$3' en: $2" ;; *) ok "$1" ;; esac; }
-run() {
-  out=$(cd "$1/${2:-.}" && bash "$SCRIPT" 2>&1)
+run() {  # run <repo> [subcarpeta] [opción]
+  out=$(cd "$1/${2:-.}" && bash "$SCRIPT" ${3:-} 2>&1)
   code=$?
 }
 passes() { if [ "$code" -eq 0 ]; then ok "$1"; else bad "$1: salió con $code: $out"; fi; }
@@ -107,10 +107,10 @@ run "$TMP/json-roto"
 rejects "un settings.json que no es JSON válido o perdió sus reglas, falla"
 
 install "$TMP/sin-regla"
-sed -i '/git branch -D/d' "$TMP/sin-regla/.claude/settings.json"
+sed -i '/ssh/d' "$TMP/sin-regla/.claude/settings.json"
 run "$TMP/sin-regla"
 rejects "un settings.json sin una regla de la plantilla, falla"
-has "nombra la regla que falta" "$out" "git branch -D"
+has "nombra la regla que falta" "$out" "Read(~/.ssh/**)"
 
 # --- docs/ ---
 install "$TMP/docs-mal"
@@ -167,6 +167,62 @@ cat "$TEMPLATE/.gitignore" >> "$TMP/combinado/.gitignore"
 run "$TMP/combinado"
 passes "combinar conservando lo que había, pasa"
 has "dice con qué comparó" "$out" "HEAD"
+
+# --- Actualizar (--actualizar) ---
+# vieja <repo>: un repo con cosas propias y una versión anterior de la plantilla ya commiteada, que
+# traía una regla en CLAUDE.md y otra en settings.json que la de hoy no trae.
+vieja() {
+  local r=$1
+  git init -q -b main "$r"
+  printf 'dist/\n' > "$r/.gitignore"; commit_all "$r" "inicial"
+  install "$r"
+  cat "$TEMPLATE/.gitignore" >> "$r/.gitignore"
+  echo "Regla que la plantilla ya no trae." | tee -a "$r/CLAUDE.md" >> "$r/.claude/agent-workflow/CLAUDE.md.base"
+  sed -i 's/"deny": \[/"deny": [\n      "Bash(git push --force*)",/' "$r/.claude/settings.json"
+  echo 0.1.0 > "$r/.claude/agent-workflow/version"
+  commit_all "$r" "instala"
+  echo "Regla propia del equipo." >> "$r/CLAUDE.md"
+  commit_all "$r" "suma una regla"
+}
+# actualiza <repo>: saca lo que la plantilla ya no trae y deja la marca de la versión nueva.
+actualiza() {
+  sed -i '/^Regla que la plantilla ya no trae/d' "$1/CLAUDE.md"
+  sed -i '/git push --force/d' "$1/.claude/settings.json"
+  cp "$TEMPLATE/CLAUDE.md.template" "$1/.claude/agent-workflow/CLAUDE.md.base"
+  cp "$TEMPLATE/.claude/agent-workflow/version" "$1/.claude/agent-workflow/version"
+}
+vieja "$TMP/act"; actualiza "$TMP/act"
+run "$TMP/act" . --actualizar
+passes "actualizar sacando solo lo que era de la plantilla, pasa"
+has "con 0 FAIL" "$out" "0 FAIL"
+has "y nada que revisar" "$out" "0 REVISAR"
+run "$TMP/act"
+rejects "sin --actualizar, esas líneas se dan por perdidas"
+
+vieja "$TMP/act-equipo"; actualiza "$TMP/act-equipo"
+sed -i '/^Regla propia del equipo/d' "$TMP/act-equipo/CLAUDE.md"
+sed -i '/^dist/d' "$TMP/act-equipo/.gitignore"
+run "$TMP/act-equipo" . --actualizar
+has "una línea del equipo que ya no está va a REVISAR" "$(line "$out" "REVISAR  ")" "no lo trajo la plantilla"
+has "con la línea a la vista" "$out" "CLAUDE.md: Regla propia del equipo."
+has "también la que estaba antes de instalar" "$out" ".gitignore: dist/"
+hasnt "sin las que eran de la plantilla" "$out" "Regla que la plantilla ya no trae."
+has "y se cuenta" "$out" "1 REVISAR"
+
+vieja "$TMP/act-saco"
+sed -i '/ssh/d' "$TMP/act-saco/.claude/settings.json"
+commit_all "$TMP/act-saco" "saca una regla"; actualiza "$TMP/act-saco"
+run "$TMP/act-saco" . --actualizar
+passes "lo que el equipo sacó de settings.json no es una falla"
+has "y se nombra" "$out" "Read(~/.ssh/**)"
+
+vieja "$TMP/act-falta"; actualiza "$TMP/act-falta"
+sed -i 's/"onFailure": "block"/"otra": "block"/' "$TMP/act-falta/.claude/settings.json"
+run "$TMP/act-falta" . --actualizar
+rejects "lo que falta y el equipo no había sacado es una falla"
+has "y se nombra la clave" "$out" "onFailure"
+run "$TMP/act" . --otra
+if [ "$code" -eq 5 ]; then ok "una opción que no existe termina con 5"; else bad "una opción que no existe termina con 5: salió con $code"; fi
 
 # --- Ruta difícil y subcarpeta ---
 install "$TMP/repo con ñ & espacio"

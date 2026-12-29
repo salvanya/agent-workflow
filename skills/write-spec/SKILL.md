@@ -134,7 +134,7 @@ El mensaje, en este orden:
 4. Las preguntas abiertas y qué frena cada una.
 5. Una sola pregunta: si queda así. Dice qué se commitea con el sí, y en qué rama.
 
-Con el sí, los archivos de `docs/` que se tocaron se commitean solos, sin otros cambios, según "Git" de `CLAUDE.md`. Si la rama principal no admite commits directos, van en una rama nueva `docs/<pedido>`. Si las reglas del proyecto no dejan commitear ahora, quedan sin commitear y se dice. Si la persona pide cambios, se vuelve al paso 4.
+Con el sí, los archivos de `docs/` que se tocaron se commitean solos, sin otros cambios, según "Git" de `CLAUDE.md`. Si la rama principal no admite commits directos, van en una rama nueva `docs/<pedido>`, y se dice que la rama del código sale de esa mientras no esté integrada, porque desde la principal no vería estos criterios. Si las reglas del proyecto no dejan commitear ahora, quedan sin commitear y se dice. Si la persona pide cambios, se vuelve al paso 4.
 
 Acá termina: construir el primer paso es otro trabajo.
 

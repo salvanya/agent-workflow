@@ -39,6 +39,7 @@ Los comandos son de bash; en Windows se corren en Git Bash. `merge.sh` se corre 
 
 - 0: está lista. Ir al paso 3.
 - 4: hay cambios sin commitear en archivos que git sigue. Si los hizo esta sesión, se commitean en la rama según "Git" de `CLAUDE.md`; si no, se le pregunta al usuario qué hacer con ellos. Repetir este paso.
+- 5: el comando se escribió mal. Corregirlo y repetir.
 - 7: la revisión rechazó este cambio. No se integra: decirlo y terminar. Traer la base o cambiar `docs/estado.md` no borra un rechazo.
 - 9: a la rama le faltan commits de la base. Ir al paso 2.
 - 6: este cambio no tiene una revisión aprobada, o cambió después de la revisión. Llamá al Skill tool con `agent-workflow:review-branch`. Si aprueba, repetir este paso. Si rechaza, no se integra: se sigue lo que dice esa skill.
@@ -63,7 +64,7 @@ Terminado cuando `estado` dice `falta de la base: 0`.
 
 Si la salida dice `estado.md: no existe`, este paso no corre.
 
-Actualizar `docs/estado.md` en la rama, como va a quedar cuando esté integrada: la fila de la línea `paso` pasa a "hecho", con la fecha de hoy; en "Rama o commit" va el nombre de la base, porque la rama se borra; en "Pendiente" queda solo lo que siga faltando después de integrar. Los atajos, experimentos y descartes de este trabajo van a sus tablas, si no están. Si `paso` dice que ninguna fila nombra la rama y el trabajo era un paso de la tabla, se actualiza esa fila; si no era un paso, la tabla "Pasos" no se toca. Commitear solo ese archivo, con el formato de "Git" de `CLAUDE.md` (por ejemplo `docs: Actualiza el estado del paso 2`) y sin cuerpo: los chequeos corren después, así que el mensaje no dice que se verificó.
+Actualizar `docs/estado.md` en la rama, como va a quedar cuando esté integrada: la fila de la línea `paso` pasa a "hecho", con la fecha de hoy; en "Rama o commit", si `camino` dice `pull request` queda el nombre de la rama, porque todavía puede volver a revisarse y la revisión busca el paso por ese nombre; si dice `directo`, va el de la base, porque la rama se borra; en "Pendiente" queda solo lo que siga faltando después de integrar. Los atajos, experimentos y descartes de este trabajo van a sus tablas, si no están. Si `paso` dice que ninguna fila nombra la rama y el trabajo era un paso de la tabla, se actualiza esa fila; si no era un paso, la tabla "Pasos" no se toca. Commitear solo ese archivo, con el formato de "Git" de `CLAUDE.md` (por ejemplo `docs: Actualiza el estado del paso 2`) y sin cuerpo: los chequeos corren después, así que el mensaje no dice que se verificó.
 
 Un commit que solo toca `docs/estado.md` no invalida la revisión. Cualquier otro archivo que se cambie acá, sí.
 
@@ -88,6 +89,7 @@ Solo si `camino` dice `pull request`. No hace falta otra pregunta: la decisión 
 1. `bash "${CLAUDE_SKILL_DIR}/merge.sh" publicar <hasta>`.
    - 0: seguir.
    - 4, 6, 7, 8, 9 o 10: algo cambió. Volver al paso 1.
+   - 15: esta rama no va por pull request. Volver a leer `camino` y seguir por el paso 6.
    - 13: el remoto rechazó el push. Si la rama remota tiene commits que no están acá, traerlos con `git merge` y volver al paso 1. Si lo rechazó un permiso o una regla, mostrar la salida y terminar. Nunca `--force`.
 2. Escribir el cuerpo en un archivo temporal, fuera del repo, con estas partes. Quien lo lee no vio esta conversación:
 

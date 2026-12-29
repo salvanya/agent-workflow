@@ -312,6 +312,26 @@ run "$E" estado
 exits "un remoto que todavía no tiene la base no impide integrar" 0
 has "dice que integrar la crea" "$out" "origin todavía no tiene main"
 
+# --- Un clon de una sola rama: no hay main local ---
+new fuente
+N="$TMP/fuente"
+remote "$N"
+feature "$N" feat/a
+g "$N" push -q origin feat/a
+git clone -q -b feat/a "$N.git" "$TMP/clon" 2>/dev/null
+L="$TMP/clon"
+approve "$L"
+run "$L" estado
+exits "sin main local, usa la de origin" 0
+has "y la nombra sin el remoto" "$out" "base: main (MAIN="
+run "$L" estado --base origin/main
+exits "acepta --base origin/main, la que nombra revision.sh" 0
+tip=$(sha "$L")
+run "$L" integrar "$tip"
+exits "y se integra igual" 0
+is "publica la base" "$(git -C "$N.git" rev-parse main)" "$tip"
+is "y deja la base local en ese commit" "$(sha "$L" main)" "$tip"
+
 # --- docs/estado.md y las marcas (inferido) ---
 new docs
 D="$TMP/docs"

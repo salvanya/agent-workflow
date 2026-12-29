@@ -19,19 +19,25 @@ for v in $(versions "$ROOT/.claude-plugin/plugin.json") $(versions "$ROOT/.claud
 done
 [ "$n" -eq 3 ] && ok "los manifiestos tienen tres versiones" || bad "se esperaban tres versiones en los manifiestos y hay $n"
 
-# Lo que no se puede deshacer está prohibido, y nada pregunta: una pregunta en el repo deja
-# esperando a una sesión en la que no hay nadie.
+# Ningún comando está denegado (lo que no se puede deshacer lo dice CLAUDE.md), y nada pregunta:
+# una pregunta en el repo deja esperando a una sesión en la que no hay nadie.
 settings="$ROOT/skills/setup-repo/template/.claude/settings.json"
 deny=$(tr -d '\r' < "$settings" | awk '/"deny": \[/ { on = 1; next } on && /\]/ { exit } on')
-for r in "git * --hard*" "git clean *" "git checkout -- *" "git checkout ." "git restore *" "git stash drop*" "git stash clear*" "gh pr merge *" "gh api *merge*" "git push --force*" "git branch -D *"; do
-  case "$deny" in *"\"Bash($r)\""*) ok "settings.json prohíbe $r" ;; *) bad "settings.json no prohíbe $r" ;; esac
-done
+case "$deny" in *Bash*|*PowerShell*) bad "settings.json deniega un comando: $deny" ;; *) ok "settings.json no deniega ningún comando" ;; esac
+case "$deny" in *.env*) bad "settings.json niega leer los .env: $deny" ;; *) ok "settings.json deja leer los .env" ;; esac
 grep -q '"ask"' "$settings" && bad "settings.json tiene reglas ask" || ok "settings.json no tiene reglas ask"
 
 # La plantilla no instala plugins de otros, y no nombra lo que no trae.
 grep -q '"enabledPlugins"' "$settings" && bad "settings.json activa plugins" || ok "settings.json no activa plugins"
 found=$(grep -rliE 'superpowers|test-reminder' "$ROOT/skills/setup-repo/template")
 [ -z "$found" ] && ok "la plantilla no nombra superpowers ni test-reminder" || bad "la plantilla nombra superpowers o test-reminder en: $found"
+
+# La rama base se resuelve igual en los cuatro scripts que la necesitan: la función es la misma.
+fn() { sed -n "/^$2() {\$/,/^}\$/p" "$1" 2>/dev/null; }
+first=$(fn "$ROOT/skills/review-branch/revision.sh" resolve_base)
+for f in merge-branch/merge.sh contract-first/contrato.sh run-retro/retro.sh; do
+  [ -n "$first" ] && [ "$(fn "$ROOT/skills/$f" resolve_base)" = "$first" ] && ok "$f: resolve_base es la de revision.sh" || bad "$f: resolve_base no es la de revision.sh (o falta)"
+done
 
 while IFS= read -r f; do
   name=${f#"$ROOT/"}

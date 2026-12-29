@@ -86,6 +86,34 @@ pl() { if [ "$1" -eq 1 ]; then echo "$1 $2"; else echo "$1 $3"; fi; }
 instr=""
 for f in CLAUDE.md AGENTS.md .claude/CLAUDE.md; do [ -f "$f" ] && instr="$instr $f"; done
 
+# resolve_base: sets base (and from, where it came from) unless --base already did. It never guesses:
+# 1 when nothing says which one it is, 2 when it is not in this clone. A clone with no local copy of
+# the base uses the one of origin. The same function is in revision.sh, merge.sh, contrato.sh and
+# retro.sh, because each skill works on its own; tests/plantilla.test.sh fails if one differs.
+resolve_base() {
+  local b found=""
+  if [ -z "$base" ] && [ -f .claude/hooks/guard-git.sh ]; then
+    base=$(sed -n 's/^MAIN=//p' .claude/hooks/guard-git.sh | head -1 | tr -d '\r"'"'")
+    [ -n "$base" ] && from="MAIN= de .claude/hooks/guard-git.sh"
+  fi
+  if [ -z "$base" ]; then
+    for b in main master; do
+      git show-ref --verify -q "refs/heads/$b" && found="$found $b"
+    done
+    set -- $found
+    if [ $# -eq 1 ]; then
+      base=$1; from="la única rama main o master de este clon"
+    elif [ $# -eq 0 ]; then
+      base=$(git symbolic-ref -q --short refs/remotes/origin/HEAD)
+      from="la rama principal de origin"
+    fi
+  fi
+  [ -n "$base" ] || return 1
+  git rev-parse --verify -q "$base^{commit}" >/dev/null && return 0
+  git rev-parse --verify -q "origin/$base^{commit}" >/dev/null || return 2
+  base="origin/$base"
+}
+
 # ------------------------------------------------------------------ rastro
 if [ "$cmd" = rastro ]; then
   git rev-parse -q --verify HEAD >/dev/null || { echo "El repositorio no tiene commits."; exit 2; }
@@ -98,25 +126,10 @@ if [ "$cmd" = rastro ]; then
     since=$(git rev-parse "$desde^{commit}")
     how="desde $(git rev-parse --short "$since")"
   else
-    if [ -n "$base" ]; then
-      git rev-parse -q --verify "$base^{commit}" >/dev/null || { echo "La rama base '$base' no existe en este clon."; exit 3; }
-    else
-      if [ -f .claude/hooks/guard-git.sh ]; then
-        base=$(sed -n 's/^MAIN=//p' .claude/hooks/guard-git.sh | head -1 | tr -d '\r"'"'")
-      fi
-      if [ -z "$base" ]; then
-        found=""
-        for b in main master; do
-          git show-ref --verify -q "refs/heads/$b" && found="$found $b"
-        done
-        set -- $found
-        if [ $# -eq 1 ]; then
-          base=$1
-        elif [ $# -eq 0 ]; then
-          base=$(git symbolic-ref -q --short refs/remotes/origin/HEAD)
-        fi
-      fi
-      if [ -n "$base" ] && ! git rev-parse -q --verify "$base^{commit}" >/dev/null; then base=""; fi
+    given=$base; from=""
+    if ! resolve_base; then
+      [ -z "$given" ] || { echo "La rama base '$base' no existe en este clon."; exit 3; }
+      base=""
     fi
     if [ -z "$base" ]; then
       note="no se pudo resolver la rama base (con --base <rama> se elige)"

@@ -8,7 +8,7 @@ Antes de mover una línea, la rebanada tiene tests que pasan por la entrada de m
 
 Con `agent-workflow:test-first` son tests que pasan sin cambiar código: se registran con `fija`, y cada uno lleva su canario ahí, antes de mover nada. Los tests que la rebanada ya tiene sirven si entran por esa entrada; lo que no afirman (qué queda guardado, qué se envía) se suma.
 
-Si la entrada no se puede levantar desde un test (arranca sola al importarla), lo único que se cambia antes es exportar la función que la arma. Se comprueba corriendo la suite que ya hay y va en su propio commit `refactor:`, sin `ciclo.sh refactor`, que pide un ciclo cerrado.
+Si la entrada no se puede levantar desde un test (arranca sola al importarla), lo único que se cambia antes es exportar la función que la arma. Se comprueba corriendo la suite que ya hay y va en su propio commit `refactor:`. Es antes de fijar nada, así que `ciclo.sh refactor` todavía no corre: pide un ciclo cerrado o un test fijado.
 
 Un comportamiento que parece un bug va en la propuesta, con las fallas que ya estaban. No se arregla acá: sería cambiar comportamiento en medio de un cambio de forma. Si la persona pide arreglarlo, va en su propio ciclo y su propio commit `fix:`, después de mover.
 

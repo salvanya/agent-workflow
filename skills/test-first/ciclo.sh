@@ -7,7 +7,8 @@
 #                                                     runs the command: it has to fail, and name <texto>
 #   ciclo.sh verde                                    runs the command of the open red: it has to pass
 #   ciclo.sh fija [CA-xx ...] -- <comando>            a new test that passes with no code changed
-#   ciclo.sh refactor [-- <comando>]                  the whole suite passes with the tests untouched
+#   ciclo.sh refactor [-- <comando>]                  the tests pass, untouched, after the code moved; and
+#                                                     at the end, the whole suite
 #   ciclo.sh canario [-- <comando>]                   with one line broken on purpose, a test has to fail
 #   ciclo.sh evidencia                                the table of cycles of this branch
 #
@@ -32,7 +33,8 @@
 #   docs/especificacion.md (`CA-xx (paso N): file:line [y N más]` or `sin test`), `sin test:` and
 #   `ciclos: N`. A criterion is a table row whose first cell is CA-xx, outside code blocks.
 # - refactor is how code changed outside a red and its green is accepted: after tidying up, or
-#   after fixing what a green broke elsewhere. Its command is the whole suite.
+#   after fixing what a green broke elsewhere, or after moving code that fija pinned down. It runs
+#   the command of the last red (or fija) unless one is given after `--`: at the end, the whole suite.
 # - evidencia prints a markdown table (`| Ciclo | Criterio | Comando | Rojo | Verde |`), then
 #   `cierre:`, one `pasó de entrada:` per fija, `canario:`, `sin test:` and an
 #   `aviso:` when code differs from the last verde or refactor. It closes with two `informe:`
@@ -41,9 +43,9 @@
 # - Exit: 0 done; 1 not a git repo; 2 the tests did not do what the step needs (rojo: they pass;
 #   verde, refactor, fija: they fail; canario: they pass); 3 the red failed for another reason, or the
 #   command could not run; 4 the working tree is not what the step needs (see above; canario: no
-#   code changed); 5 wrong usage; 6 no red is open (verde), a red is open (fija), or no cycle is
-#   closed or a red is open (refactor, canario; for canario a fija also counts, so a test that
-#   was fixed before the first cycle can have its canary); 7 a test file changed when it must not.
+#   code changed); 5 wrong usage; 6 no red is open (verde), a red is open (fija), or a red is
+#   open or there is neither a closed cycle nor a fija (refactor, canario); 7 a test file changed
+#   when it must not.
 
 usage() {
   echo "Uso: ciclo.sh [estado] | rojo [CA-xx ...] --espera <texto> -- <comando> | verde | fija [CA-xx ...] -- <comando> | refactor [-- <comando>] | canario [-- <comando>] | evidencia"
@@ -132,7 +134,7 @@ record() {  # record <n> <fase> <tree> <codes> <extra> <command shown>
 one_line() { printf '%s' "$1" | tr '\t' ' ' | sed 's/^ *//; s/ *$//' | cut -c1-160; }
 
 # The state of this branch: how many cycles, whether the last one is open, and the tree to
-# compare with (the last verde or refactor, else HEAD).
+# compare with (the last verde, refactor or fija, else HEAD).
 last_red=$(mine rojo | tail -1)
 ncycles=$(field "$last_red" 2); ncycles=${ncycles:-0}
 last_ok=$(mine "" | awk -F'\t' '$3 == "verde" || $3 == "refactor" || $3 == "fija"' | tail -1)
@@ -298,11 +300,7 @@ case "$cmd" in
 
   refactor|canario)
     [ "$open" -eq 0 ] || { echo "hay un rojo abierto (ciclo $ncycles): primero \`ciclo.sh verde\`."; exit 6; }
-    if [ "$cmd" = canario ]; then
-      [ "$nclosed" -gt 0 ] || [ "$nfixed" -gt 0 ] || { echo "no hay ningún ciclo cerrado ni un test fijado en esta rama: primero un rojo y su verde, o \`ciclo.sh fija\`."; exit 6; }
-    else
-      [ "$nclosed" -gt 0 ] || { echo "no hay ningún ciclo cerrado en esta rama: primero un rojo y su verde."; exit 6; }
-    fi
+    [ "$nclosed" -gt 0 ] || [ "$nfixed" -gt 0 ] || { echo "no hay ningún ciclo cerrado ni un test fijado en esta rama: primero un rojo y su verde, o \`ciclo.sh fija\`."; exit 6; }
     tree=$(snap) || nosnap
     changed "$base" "$tree"
     if [ "$cmd" = refactor ] && [ -n "$tests_changed" ]; then
@@ -352,10 +350,12 @@ case "$cmd" in
     }
     echo "rama: $branch"
     pinned=$(mine fija | awk -F'\t' '{ printf "pasó de entrada: %s (%s)\n", ($6 == "" ? "sin criterio" : $6), $7 }')
-    if [ "$ncycles" -eq 0 ]; then echo "ciclos: 0"; [ -z "$pinned" ] || printf '%s\n' "$pinned"; informe; exit 0; fi
     echo "ciclos: $ncycles"
-    echo "| Ciclo | Criterio | Comando | Rojo | Verde |"
-    echo "|---|---|---|---|---|"
+    if [ "$ncycles" -eq 0 ] && [ -z "$pinned" ]; then informe; exit 0; fi
+    if [ "$ncycles" -gt 0 ]; then
+      echo "| Ciclo | Criterio | Comando | Rojo | Verde |"
+      echo "|---|---|---|---|---|"
+    fi
     n=1
     while [ "$n" -le "$ncycles" ]; do
       r=$(mine rojo | awk -F'\t' -v n="$n" '$2 == n' | tail -1)

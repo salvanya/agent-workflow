@@ -11,7 +11,8 @@
 #   (desde = merge base, hasta = HEAD), the files changed in that range, the changes that are
 #   not committed (a review does not cover them) and the row of docs/estado.md that names the
 #   branch. The base comes from --base, else MAIN= in .claude/hooks/guard-git.sh, else the only
-#   local branch called main or master, else the main branch of origin. It never guesses.
+#   local branch called main or master, else the main branch of origin. It never guesses. In a clone
+#   with no local copy of the base, the one of origin is used.
 #   When the local base is behind its remote branch (no fetch is done here), the range starts
 #   at the remote one: what is already published there is not this branch's work.
 # - alcance also prints the last verdict the branch got, when that commit is still in it, and the
@@ -20,11 +21,13 @@
 # - registrar refuses when HEAD is no longer the reviewed commit: a verdict is about the code the
 #   reviewers read. It appends "<commit> <veredicto> <rama> <fecha>" to agent-workflow/revisiones inside
 #   the git folder shared by every worktree. It writes nothing in the working tree.
-# - estado answers for the commit HEAD is on: a verdict on an earlier commit does not count.
+# - estado answers for the commit HEAD is on: a verdict on an earlier commit does not count. Two
+#   rejections in a row do count, also when a new commit came after them: a person decides then.
 # - Exit: 0 done (for estado: this commit is approved); 1 not a git repo; 2 nothing to review;
 #   3 the base branch could not be resolved; 4 tracked files have uncommitted changes, so there
 #   is no commit to give a verdict on; 5 wrong usage; 6 this commit has no verdict; 7 this
-#   commit was rejected; 8 HEAD moved away from the reviewed commit.
+#   commit was rejected; 8 HEAD moved away from the reviewed commit; 9 the branch
+#   has two or more rejections in a row and this commit is not approved.
 
 usage() {
   echo "Uso: revision.sh alcance [--base <rama>] | registrar aprobada|rechazada <commit revisado> | estado"
@@ -41,6 +44,36 @@ branch=$(git branch --show-current)
 head=$(git rev-parse HEAD 2>/dev/null)
 log="$(git rev-parse --git-common-dir)/agent-workflow/revisiones"
 
+# resolve_base: sets base (and from, where it came from) unless --base already did. It never guesses:
+# 1 when nothing says which one it is, 2 when it is not in this clone. A clone with no local copy of
+# the base uses the one of origin. The same function is in revision.sh, merge.sh, contrato.sh and
+# retro.sh, because each skill works on its own; tests/plantilla.test.sh fails if one differs.
+resolve_base() {
+  local b found=""
+  if [ -z "$base" ] && [ -f .claude/hooks/guard-git.sh ]; then
+    base=$(sed -n 's/^MAIN=//p' .claude/hooks/guard-git.sh | head -1 | tr -d '\r"'"'")
+    [ -n "$base" ] && from="MAIN= de .claude/hooks/guard-git.sh"
+  fi
+  if [ -z "$base" ]; then
+    for b in main master; do
+      git show-ref --verify -q "refs/heads/$b" && found="$found $b"
+    done
+    set -- $found
+    if [ $# -eq 1 ]; then
+      base=$1; from="la única rama main o master de este clon"
+    elif [ $# -eq 0 ]; then
+      base=$(git symbolic-ref -q --short refs/remotes/origin/HEAD)
+      from="la rama principal de origin"
+    fi
+  fi
+  [ -n "$base" ] || return 1
+  git rev-parse --verify -q "$base^{commit}" >/dev/null && return 0
+  git rev-parse --verify -q "origin/$base^{commit}" >/dev/null || return 2
+  base="origin/$base"
+}
+
+handover="Dos rechazos seguidos o más: no se sigue arreglando, revisando ni mergeando. Se le pasa a la persona."
+
 # rejections <rama>: how many rejections in a row the branch has at the end of the log.
 rejections() {
   [ -f "$log" ] || { echo 0; return; }
@@ -56,31 +89,11 @@ case $cmd in
         *) usage ;;
       esac
     done
-    if [ -z "$base" ] && [ -f .claude/hooks/guard-git.sh ]; then
-      base=$(sed -n 's/^MAIN=//p' .claude/hooks/guard-git.sh | head -1 | tr -d '\r"'"'")
-      [ -n "$base" ] && from="MAIN= de .claude/hooks/guard-git.sh"
-    fi
-    if [ -z "$base" ]; then
-      found=""
-      for b in main master; do
-        git show-ref --verify -q "refs/heads/$b" && found="$found $b"
-      done
-      set -- $found
-      if [ $# -eq 1 ]; then
-        base=$1; from="la única rama main o master de este clon"
-      elif [ $# -eq 0 ]; then
-        remote=$(git symbolic-ref -q --short refs/remotes/origin/HEAD)
-        [ -n "$remote" ] && { base=$remote; from="la rama principal de origin"; }
-      fi
-    fi
-    if [ -z "$base" ]; then
-      echo "No se pudo resolver la rama base. Pasala con: revision.sh alcance --base <rama>"
-      exit 3
-    fi
-    if ! git rev-parse --verify -q "$base^{commit}" >/dev/null; then
-      echo "La rama base '$base' ($from) no existe en este clon. Pasala con: revision.sh alcance --base <rama>"
-      exit 3
-    fi
+    resolve_base
+    case $? in
+      1) echo "No se pudo resolver la rama base. Pasala con: revision.sh alcance --base <rama>"; exit 3 ;;
+      2) echo "La rama base '$base' ($from) no existe en este clon. Pasala con: revision.sh alcance --base <rama>"; exit 3 ;;
+    esac
     if [ -z "$branch" ]; then echo "HEAD no está en una rama: no hay rama que revisar."; exit 2; fi
     if [ "$branch" = "$base" ]; then
       echo "Estás en la rama base ($base): no hay rama que revisar."
@@ -162,7 +175,7 @@ case $cmd in
     n=$(rejections "$branch")
     echo "registrada: $verdict $(git rev-parse --short HEAD) ($branch), rechazos seguidos: $n"
     if [ "$n" -ge 2 ]; then
-      echo "Dos rechazos seguidos: no se sigue arreglando ni se mergea. Se le pasa a la persona."
+      echo "$handover"
     fi
     ;;
 
@@ -173,7 +186,10 @@ case $cmd in
     short=$(git rev-parse --short HEAD)
     case $last in
       aprobada) echo "aprobada: $short ($branch) es el commit que se revisó."; exit 0 ;;
-      rechazada) echo "rechazada: $short ($branch). Rechazos seguidos: $n."; exit 7 ;;
+      rechazada)
+        echo "rechazada: $short ($branch). Rechazos seguidos: $n."
+        [ "$n" -lt 2 ] || { echo "$handover"; exit 9; }
+        exit 7 ;;
     esac
     prev=""
     [ -f "$log" ] && prev=$(awk -v b="$branch" '$3 == b { v = $2 " " substr($1, 1, 7) } END { print v }' "$log")
@@ -182,6 +198,7 @@ case $cmd in
     else
       echo "sin revisión: $short ($branch) no tiene veredicto."
     fi
+    [ "$n" -lt 2 ] || { echo "$handover"; exit 9; }
     exit 6
     ;;
 

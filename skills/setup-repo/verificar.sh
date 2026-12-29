@@ -1,27 +1,43 @@
 #!/usr/bin/env bash
 # verificar.sh: checks an installation made by the setup-repo skill.
-# Run it from inside the target repo, before committing: bash "<skill folder>/verificar.sh"
+# Run it from inside the target repo, before committing:
+#   bash "<skill folder>/verificar.sh"                a first installation
+#   bash "<skill folder>/verificar.sh" --actualizar   a repo that moves to a newer template
 #
 # Contract:
-# - Exit: 0 when no check fails, 1 otherwise. One line per check: PASS, FAIL or NO CORRIDO
+# - Exit: 0 when no check fails, 1 otherwise, 5 wrong usage. One line per check: PASS, FAIL or NO CORRIDO
 #   (the check could not run here), then the detail of each failure and a summary line.
 # - Writes: nothing in the repo. It creates two empty git repos in a temporary folder to see
 #   what guard-git.sh answers on the main branch and on another one, and deletes them.
 # - "Nothing was lost" compares with HEAD: for each file the repo already had there, every
 #   non-blank line must still be in the file (for settings.json, every key and string).
+# - With --actualizar, what an earlier version of the template brought is told apart from what is the
+#   team's: the first is what CLAUDE.md.base has in HEAD (for CLAUDE.md) and what the commits that
+#   wrote agent-workflow/version added (for the rest). A line gone that came from the template and
+#   is not in the new one is expected; one that is still in the new one is a FAIL; one that is the
+#   team's is listed as REVISAR, which does not count as a failure: whoever updates says which
+#   approved change explains it, or puts it back. A rule or hook of the template that the team had
+#   already removed from settings.json is not missing.
 # - Limits: once the installation is committed, HEAD is the installation and that comparison
 #   finds nothing. A file that existed but was never committed has nothing to compare with.
 #   The JSON check needs node or python; without them it reports NO CORRIDO.
 
+update=""
+case "${1:-}" in
+  "") ;;
+  --actualizar) update=1 ;;
+  *) echo "Uso: verificar.sh [--actualizar]"; exit 5 ;;
+esac
 here=$(cd "$(dirname "$0")" && pwd)
 template="$here/template"
 root=$(git rev-parse --show-toplevel 2>/dev/null) || { echo "FAIL        No es un repositorio git."; exit 1; }
 cd "$root" || exit 1
 
-npass=0; nfail=0; nskip=0
+npass=0; nfail=0; nskip=0; nlook=0
 detail() { [ -n "$1" ] && printf '%s\n' "$1" | sed -e '/^$/d' -e 's/^/            /'; }
-PASS() { echo "PASS        $1"; npass=$((npass + 1)); }
+PASS() { echo "PASS        $1"; detail "${2:-}"; npass=$((npass + 1)); }
 FAIL() { echo "FAIL        $1"; detail "${2:-}"; nfail=$((nfail + 1)); }
+LOOK() { echo "REVISAR     $1"; detail "${2:-}"; nlook=$((nlook + 1)); }
 SKIP() { echo "NO CORRIDO  $1"; nskip=$((nskip + 1)); }
 
 SCRIPTS=".claude/hooks/session-start.sh .claude/hooks/guard-git.sh .claude/agent-workflow/check-docs.sh"
@@ -32,6 +48,17 @@ tokens() { tr -d '\r' | grep -oE '"([^"\\]|\\.)*"' | LC_ALL=C sort -u; }
 lines() { tr -d '\r' | grep -v '^[[:space:]]*$' | LC_ALL=C sort -u; }
 # absent <sorted list> <sorted list>: what is in the first and not in the second.
 absent() { LC_ALL=C comm -23 <(printf '%s\n' "$1") <(printf '%s\n' "$2"); }
+
+# both <sorted list> <sorted list>: what is in the two.
+both() { LC_ALL=C comm -12 <(printf '%s\n' "$1") <(printf '%s\n' "$2"); }
+# brought <file> <lines|tokens>: what the versions of the template installed so far put in a file.
+brought() {
+  local c
+  if [ "$1" = CLAUDE.md ]; then git show "HEAD:.claude/agent-workflow/CLAUDE.md.base" 2>/dev/null | "$2"; return; fi
+  for c in $(git log --format=%h -- .claude/agent-workflow/version); do
+    absent "$(git show "$c:$1" 2>/dev/null | "$2")" "$(git show "$c^:$1" 2>/dev/null | "$2")"
+  done | LC_ALL=C sort -u
+}
 
 # --- 1. Nothing left to fill in ---
 found=""
@@ -82,6 +109,12 @@ else
     *) FAIL "$settings no es JSON válido" ;;
   esac
   missing=$(absent "$(tokens < "$template/.claude/settings.json")" "$(tokens < "$settings")")
+  removed=""
+  if [ -n "$update" ] && [ -n "$missing" ]; then
+    removed=$(both "$missing" "$(absent "$(brought "$settings" tokens)" "$(git show "HEAD:$settings" 2>/dev/null | tokens)")")
+    missing=$(absent "$missing" "$removed")
+  fi
+  if [ -n "$removed" ]; then PASS "El equipo ya había sacado esto de $settings, y sigue afuera" "$removed"; fi
   if [ -z "$missing" ]; then PASS "$settings tiene las reglas y los hooks de la plantilla"
   else FAIL "A $settings le falta esto de la plantilla" "$missing"; fi
 fi
@@ -144,24 +177,41 @@ else FAIL "Falta la copia base de la plantilla o su versión, o no coinciden con
 
 # --- 11. Nothing the repo already had was lost ---
 if git rev-parse --verify -q HEAD >/dev/null; then
-  compared=""; lost=""
+  compared=""; lost=""; team=""; dropped=0
+  # sort_out <file> <lines|tokens> <new version of the template>: files what is gone under lost or team.
+  sort_out() {
+    local gone old still own
+    gone=$(absent "$(git show "HEAD:$1" | "$2")" "$([ -f "$1" ] && "$2" < "$1")")
+    [ -n "$gone" ] || return
+    if [ -n "$update" ]; then
+      old=$(both "$gone" "$(brought "$1" "$2")")
+      own=$(absent "$gone" "$old")
+      still=$(both "$old" "$("$2" < "$template/$3")")
+      dropped=$((dropped + $(absent "$old" "$still" | grep -c .)))
+      [ -n "$own" ] && team+=$(printf '%s\n' "$own" | sed "s|^|$1: |")$'\n'
+      gone=$still
+    fi
+    [ -n "$gone" ] && lost+=$(printf '%s\n' "$gone" | sed "s|^|$1: |")$'\n'
+  }
   for f in CLAUDE.md .gitignore .gitattributes docs/README.md docs/especificacion.md docs/estado.md docs/decisiones.md; do
     git cat-file -e "HEAD:$f" 2>/dev/null || continue
     compared+=" $f"
-    gone=$(absent "$(git show "HEAD:$f" | lines)" "$([ -f "$f" ] && lines < "$f")")
-    [ -n "$gone" ] && lost+=$(printf '%s\n' "$gone" | sed "s|^|$f: |")$'\n'
+    if [ "$f" = CLAUDE.md ]; then sort_out "$f" lines CLAUDE.md.template; else sort_out "$f" lines "$f"; fi
   done
   if git cat-file -e "HEAD:$settings" 2>/dev/null; then
     compared+=" $settings"
-    gone=$(absent "$(git show "HEAD:$settings" | tokens)" "$([ -f "$settings" ] && tokens < "$settings")")
-    [ -n "$gone" ] && lost+=$(printf '%s\n' "$gone" | sed "s|^|$settings: |")$'\n'
+    sort_out "$settings" tokens "$settings"
   fi
   if [ -z "$compared" ]; then PASS "No se perdió nada: ningún destino existía en HEAD"
-  elif [ -z "$lost" ]; then PASS "No se perdió nada de lo que había en HEAD:$compared"
+  elif [ -z "$lost" ] && [ -z "$team" ] && [ "$dropped" -eq 0 ]; then PASS "No se perdió nada de lo que había en HEAD:$compared"
+  elif [ -n "$update" ]; then
+    [ "$dropped" -eq 0 ] || PASS "Salieron $dropped líneas o claves que trajo la plantilla y que la nueva ya no trae"
+    [ -z "$team" ] || LOOK "Esto no lo trajo la plantilla y ya no está: decir qué cambio aprobado lo explica, o restaurarlo" "$team"
+    [ -z "$lost" ] || FAIL "Estas líneas siguen en la plantilla nueva y ya no están en el repo (restaurarlas)" "$lost"
   else FAIL "Estas líneas estaban en HEAD y ya no están (restaurarlas, o decir cuáles pidió quitar el usuario)" "$lost"; fi
 else
   PASS "No se perdió nada: el repo no tenía commits"
 fi
 
-echo "verificar: $npass PASS, $nfail FAIL, $nskip NO CORRIDO"
+echo "verificar: $npass PASS, $nfail FAIL, $nskip NO CORRIDO${update:+, $nlook REVISAR}"
 [ "$nfail" -eq 0 ]

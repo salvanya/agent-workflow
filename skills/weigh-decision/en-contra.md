@@ -26,5 +26,4 @@ Elegiría: <una opción por su nombre, con lo que se sabe hoy, y por qué, en un
 Me haría cambiar: <el hecho o el resultado que te haría elegir otra, y cuál>
 Citas: <archivo:línea y la línea textual de cada hecho del repo que usaste; "ninguna" si no usaste>
 Sin comprobar: <lo que supusiste sin poder verificarlo; "nada" si no hay>
-Leído: <cada archivo que abriste; "ninguno" si no abriste>
 ```

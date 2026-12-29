@@ -289,31 +289,40 @@ fi
 
 # --- rama ---
 
-branch=$(git symbolic-ref --short -q HEAD) || { echo "HEAD no está en una rama: no hay rama que mirar."; exit 2; }
-if [ -z "$base" ] && [ -f .claude/hooks/guard-git.sh ]; then
-  base=$(sed -n 's/^MAIN=//p' .claude/hooks/guard-git.sh | head -1 | tr -d '\r"'"'")
-  [ -n "$base" ] && from="MAIN= de .claude/hooks/guard-git.sh"
-fi
-if [ -z "$base" ]; then
-  found=""
-  for b in main master; do
-    git show-ref --verify -q "refs/heads/$b" && found="$found $b"
-  done
-  set -- $found
-  if [ $# -eq 1 ]; then base=$1; from="la única rama main o master de este clon"
-  elif [ $# -eq 0 ]; then
-    remote=$(git symbolic-ref -q --short refs/remotes/origin/HEAD)
-    [ -n "$remote" ] && { base=$remote; from="la rama principal de origin"; }
+# resolve_base: sets base (and from, where it came from) unless --base already did. It never guesses:
+# 1 when nothing says which one it is, 2 when it is not in this clone. A clone with no local copy of
+# the base uses the one of origin. The same function is in revision.sh, merge.sh, contrato.sh and
+# retro.sh, because each skill works on its own; tests/plantilla.test.sh fails if one differs.
+resolve_base() {
+  local b found=""
+  if [ -z "$base" ] && [ -f .claude/hooks/guard-git.sh ]; then
+    base=$(sed -n 's/^MAIN=//p' .claude/hooks/guard-git.sh | head -1 | tr -d '\r"'"'")
+    [ -n "$base" ] && from="MAIN= de .claude/hooks/guard-git.sh"
   fi
-fi
-if [ -z "$base" ]; then
-  echo "No se pudo resolver la rama base. Pasala con: contrato.sh rama --base <rama>"
-  exit 6
-fi
-if ! git rev-parse --verify -q "$base^{commit}" >/dev/null; then
-  echo "La rama base '$base' ($from) no existe en este clon. Pasala con: contrato.sh rama --base <rama>"
-  exit 6
-fi
+  if [ -z "$base" ]; then
+    for b in main master; do
+      git show-ref --verify -q "refs/heads/$b" && found="$found $b"
+    done
+    set -- $found
+    if [ $# -eq 1 ]; then
+      base=$1; from="la única rama main o master de este clon"
+    elif [ $# -eq 0 ]; then
+      base=$(git symbolic-ref -q --short refs/remotes/origin/HEAD)
+      from="la rama principal de origin"
+    fi
+  fi
+  [ -n "$base" ] || return 1
+  git rev-parse --verify -q "$base^{commit}" >/dev/null && return 0
+  git rev-parse --verify -q "origin/$base^{commit}" >/dev/null || return 2
+  base="origin/$base"
+}
+
+branch=$(git symbolic-ref --short -q HEAD) || { echo "HEAD no está en una rama: no hay rama que mirar."; exit 2; }
+resolve_base
+case $? in
+  1) echo "No se pudo resolver la rama base. Pasala con: contrato.sh rama --base <rama>"; exit 6 ;;
+  2) echo "La rama base '$base' ($from) no existe en este clon. Pasala con: contrato.sh rama --base <rama>"; exit 6 ;;
+esac
 if [ "$branch" = "$base" ]; then echo "Estás en la rama base ($base): no hay rama que mirar."; exit 2; fi
 since=$(git merge-base "$base" HEAD) || { echo "'$branch' y '$base' no tienen un commit en común."; exit 6; }
 

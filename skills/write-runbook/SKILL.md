@@ -108,10 +108,11 @@ Es una sola prueba: repetirla con otro subagente trae preguntas nuevas, no menos
    | Depende del caso | Ese paso es una decisión: se marca y se le pone su "Por defecto" |
    | No la sabe nadie | Va a "Preguntas abiertas" |
 
+   Una contradicción se confirma igual, con las dos líneas citadas, y se resuelve como una pregunta: cuál de las dos vale sale de la evidencia o de la persona. Se corrige la otra.
 3. Escribir en "Última prueba de huecos" la fecha y cuántas preguntas trajo, también las descartadas (`2026-12-21, 7 preguntas`).
 4. `comprobar` de nuevo.
 
-Terminado cuando cada pregunta está contestada en el documento, en "Preguntas abiertas" o descartada con su razón.
+Terminado cuando cada pregunta y cada contradicción está contestada en el documento, en "Preguntas abiertas" o descartada con su razón.
 
 ### 6. Mostrar y cerrar
 

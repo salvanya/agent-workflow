@@ -122,7 +122,7 @@ Terminado cuando los tests vieron cada canario que hacía falta y el código que
 
 ### 5. Evidencia y cierre
 
-Primero la suite entera, con el código como queda: `bash "${CLAUDE_SKILL_DIR}/ciclo.sh" refactor -- <comando de toda la suite>`. Es la única vez que se ve si lo nuevo rompió algo en otro lado. Si sale con 2, se arregla el código (commit `fix:`) y se corre de nuevo. Si los ciclos ya corrían toda la suite (un solo archivo de tests) y no cambió nada después del último verde, ese verde sirve.
+Primero la suite entera, con el código como queda: `bash "${CLAUDE_SKILL_DIR}/ciclo.sh" refactor -- <comando de toda la suite>`. Es la única vez que se ve si lo nuevo rompió algo en otro lado. Si sale con 2, se arregla el código (commit `fix:`) y se corre de nuevo. Si los ciclos ya corrían toda la suite (un solo archivo de tests) y no cambió nada después del último verde, ese verde sirve. Corre también cuando no hubo ciclos y solo se fijaron tests.
 
 `bash "${CLAUDE_SKILL_DIR}/ciclo.sh" evidencia` imprime la tabla de ciclos y cierra con dos líneas `informe:`, que repiten las partes de abajo. Si avisa que hay código distinto del último verde y hubo un canario, sigue puesto: se deshace.
 

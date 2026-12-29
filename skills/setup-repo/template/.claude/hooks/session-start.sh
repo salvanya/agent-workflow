@@ -12,7 +12,8 @@
 # - Limits: the index is the "en curso" rows of the Pasos table in docs/estado.md and the last
 #   5 rows of docs/decisiones.md that are not "superada". It finds the columns by their header.
 # - Signs of another session (a branch other than MAIN, uncommitted changes, other worktrees)
-#   are reported on a person's machine only: a cloud session has its own.
+#   are reported on a person's machine only: a cloud session has its own. When HANDOFF.md was
+#   written on the current branch, the signs are what it left: the work goes on in this folder.
 # - Handoff: if HANDOFF.md is at the root, it says so and shows the file's "Escrito el" line, cut
 #   at 200 characters. Nothing else of the file is printed: the agent reads it, the hook does not
 #   inject it. Not with --indice.
@@ -156,7 +157,14 @@ if [ "${CLAUDE_CODE_REMOTE:-}" != "true" ]; then
 fi
 if [ ${#signals[@]} -gt 0 ]; then
   joined=$(IFS=';'; echo "${signals[*]}" | sed 's/;/, /g')
-  emit "Posibles señales de otra sesión: $joined. Para trabajar, usar un worktree nuevo con su rama (ver CLAUDE.md, Inicio de sesión)."
+  left=""
+  top=$(git rev-parse --show-toplevel)/HANDOFF.md
+  [ -f "$top" ] && left=$(tr -d '\r' < "$top" | sed -nE 's/^Escrito el .* en la rama `([^`]+)`.*/\1/p' | head -1)
+  if [ -n "$left" ] && [ "$left" = "$branch" ]; then
+    emit "El clon quedó como lo dejó el traspaso de esta rama: $joined. Ese trabajo se retoma en esta carpeta; otro trabajo va en un worktree nuevo con su rama."
+  else
+    emit "Posibles señales de otra sesión: $joined. Para trabajar, usar un worktree nuevo con su rama (ver CLAUDE.md, Inicio de sesión)."
+  fi
 fi
 
 handoff

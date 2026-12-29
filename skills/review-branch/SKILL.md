@@ -30,7 +30,8 @@ Los comandos son de bash; en Windows se corren en Git Bash.
 1. `bash "${CLAUDE_SKILL_DIR}/revision.sh" estado`.
    - Código 0: este commit ya está aprobado. Decirlo y terminar.
    - Código 6: no tiene veredicto. Seguir.
-   - Código 7 y "Rechazos seguidos: 2" o más: no se revisa de nuevo. Ir a "Dos rechazos seguidos".
+   - Código 7: este commit ya fue rechazado una vez. No se revisa de nuevo sin un arreglo: ir al paso 6.
+   - Código 9: la rama lleva dos rechazos seguidos o más, aunque haya commits nuevos. Ir a "Dos rechazos seguidos", salvo que la persona haya pedido otra revisión después de ver ese informe: entonces, seguir.
 2. `bash "${CLAUDE_SKILL_DIR}/revision.sh" alcance`. Anotar `rama`, `base`, `desde`, `hasta`, la lista de archivos, la línea `paso` y las líneas `revisión anterior` y `cambió desde entonces`.
    - `revisión anterior: ninguna`, o que no sirve: se revisa la rama entera.
    - `revisión anterior: <veredicto> <commit>`: es una **segunda revisión**. Se revisa lo que cambió desde ese commit, en los archivos que lista `cambió desde entonces`.
@@ -72,7 +73,9 @@ Lanzar un subagente `general-purpose` con `model: "sonnet"`, sin pasarle esta co
 
 En el paquete no van tu explicación del cambio, tus dudas ni lo que ya creés que está bien: el revisor lo juzga desde el código.
 
-Terminado cuando devolvió su lista de hallazgos, aunque esté vacía, y el resultado de cada criterio.
+De su lista "Leído", comparar cada archivo del cambio con `wc -l`: el que falta, o el que leyó en parte, no está revisado. Va al informe en "Sin comprobar", salvo que esté borrado o sea generado.
+
+Terminado cuando devolvió su lista de hallazgos, aunque esté vacía, y el resultado de cada criterio, y se sabe qué archivos del cambio no leyó enteros.
 
 ### 4. Validar lo que rechazaría
 
@@ -125,7 +128,7 @@ Terminado cuando la nueva revisión tiene veredicto.
 
 ### Dos rechazos seguidos
 
-Si `revision.sh registrar` avisa "Dos rechazos seguidos", no se arregla más ni se mergea. Se le pasa al usuario un informe con:
+Si `revision.sh` avisa "Dos rechazos seguidos", al registrar o en `estado`, no se arregla más ni se mergea. Se le pasa al usuario un informe con:
 
 - los intentos, cada uno con su commit, lo que se rechazó y lo que se cambió;
 - la causa que se cree común a los rechazos, con su evidencia;

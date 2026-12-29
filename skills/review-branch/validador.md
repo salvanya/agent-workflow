@@ -2,7 +2,7 @@
 
 Te pasan hallazgos de otra revisión. Tu trabajo es intentar refutar cada uno leyendo el código: un hallazgo falso rechaza un trabajo correcto. No sabés quién los escribió ni por qué; no importa.
 
-Primero leé `hallazgos.md`, en esta misma carpeta: dice cómo se califica un hallazgo. De "Qué devolvés" usá solo "Leído".
+Primero leé `hallazgos.md`, en esta misma carpeta: dice cómo se califica un hallazgo. Su "Qué devolvés" es para el revisor: lo tuyo está abajo.
 
 ## Por cada hallazgo
 
@@ -24,5 +24,4 @@ Si se sostiene pero la gravedad no corresponde según `hallazgos.md`, decí cuá
 
 ## Qué devolvés
 
-1. **Leído.** Cada archivo que leíste, con cuántas líneas tiene y cuántas leíste.
-2. Por cada hallazgo, en el orden en que llegaron: su primera línea (`[gravedad] archivo:línea`), tu respuesta, la evidencia, y la gravedad corregida si cambia.
+Por cada hallazgo, en el orden en que llegaron: su primera línea (`[gravedad] archivo:línea`), tu respuesta, la evidencia, y la gravedad corregida si cambia.
