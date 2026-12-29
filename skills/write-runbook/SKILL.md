@@ -91,7 +91,7 @@ Terminado cuando `comprobar` termina con "0 problemas".
 
 ### 5. Prueba de huecos
 
-Lanzar un subagente `general-purpose` con este pedido y nada más, sin contarle el proceso ni la conversación:
+Lanzar un subagente `general-purpose` con `model: "haiku"`, este pedido y nada más, sin contarle el proceso ni la conversación. Un modelo chico alcanza y conviene: se traba donde se trabaría una persona nueva.
 
 ```text
 Leé <ruta absoluta de ${CLAUDE_SKILL_DIR}/prueba.md> y seguilo. El runbook es <ruta absoluta del runbook>.

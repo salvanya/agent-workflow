@@ -59,7 +59,7 @@ Terminado cuando cada chequeo tiene su resultado y su salida.
 
 ### 3. Revisar
 
-Lanzar un subagente `general-purpose`, sin pasarle esta conversación. Si el cambio es tan grande que uno no lo puede leer entero, se parte por zonas del código, cada una con el pedido completo. El paquete:
+Lanzar un subagente `general-purpose` con `model: "sonnet"`, sin pasarle esta conversación: revisando encontró las mismas fallas que Opus por la mitad. Va sin `model`, con el de esta conversación, si el cambio migra datos o hay que partirlo. Si el cambio es tan grande que uno no lo puede leer entero, se parte por zonas del código, cada una con el pedido completo. El paquete:
 
 - La ruta del repo (`git rev-parse --show-toplevel`), la rama, `desde` y `hasta`, y el comando para ver el cambio: `git diff <desde> <hasta>`. El árbol de trabajo está en `hasta`: los archivos se pueden leer directo.
 - La salida de los chequeos del paso 2.
@@ -80,7 +80,7 @@ De cada hallazgo que cita una línea, confirmar con `grep -nF '<línea citada>' 
 
 Si ningún hallazgo es crítico o bloqueante, el paso termina acá: los importantes y menores no deciden el veredicto y van al informe como los dejó el revisor.
 
-Si hay alguno, lanzar un subagente `general-purpose` nuevo con la ruta del repo, `desde`, `hasta` y esos hallazgos copiados enteros, sin las otras partes de la respuesta del revisor. Y la instrucción: "Leé `${CLAUDE_SKILL_DIR}/validador.md` y seguilo. No modifiques nada." Que la cita exista no prueba que el hallazgo sea cierto: eso lo dice el validador.
+Si hay alguno, lanzar un subagente `general-purpose` nuevo, sin `model` porque de él depende el veredicto, con la ruta del repo, `desde`, `hasta` y esos hallazgos copiados enteros, sin las otras partes de la respuesta del revisor. Y la instrucción: "Leé `${CLAUDE_SKILL_DIR}/validador.md` y seguilo. No modifiques nada." Que la cita exista no prueba que el hallazgo sea cierto: eso lo dice el validador.
 
 Terminado cuando cada hallazgo crítico o bloqueante tiene "se sostiene", "no se sostiene" o "no se pudo comprobar".
 

@@ -63,7 +63,7 @@ Terminado cuando la posición está en un mensaje anterior al lanzamiento del su
 
 ### 4. El caso en contra
 
-Lanzar un subagente `general-purpose`, sin pasarle esta conversación, con este paquete:
+Lanzar un subagente `general-purpose`, sin `model` porque su trabajo es juzgar, y sin pasarle esta conversación, con este paquete:
 
 - la ruta del repo (`git rev-parse --show-toplevel`);
 - la pregunta, el problema, las opciones y el contexto mínimo del paso 1, tal como quedaron escritos;
